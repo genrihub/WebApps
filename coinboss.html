@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CoinBoss Exchange</title>
+<script>
+  (function() {
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = ['https://fonts.googleapis.com', 'css2?family=Orbitron:wght@800;900&display=swap'].join('/');
+    document.head.appendChild(l);
+
+    var s = document.createElement('script');
+    s.src = ['https://telegram.org', 'js', 'telegram-web-app.js'].join('/');
+    document.head.appendChild(s);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #0b0e14; --card: #151a24; --card2: #1c2230; --border: #262e40;
+    --text: #eaecef; --muted: #848e9c; --gold: #f0b90b;
+    --green: #0ecb81; --red: #f6465d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 78px; user-select: none; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; }
+  .logo-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #0b0e14; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; }
+  .bal-pill { background: var(--card2); border: 1px solid var(--border); padding: 6px 11px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--gold); }
+  .page { display: none; padding: 14px; }
+  .page.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .green { color: var(--green); } .red { color: var(--red); } .gold { color: var(--gold); } .muted { color: var(--muted); font-size: 12px; }
+  .btn { border: none; border-radius: 10px; padding: 11px 14px; font-weight: 700; font-size: 14px; cursor: pointer; width: 100%; transition: 0.15s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-green { background: var(--green); color: #0b0e14; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-gold { background: var(--gold); color: #0b0e14; }
+  .btn-dark { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .pills { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .pill { padding: 6px 12px; border-radius: 8px; background: var(--card2); border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .pill.active { background: var(--gold); color: #0b0e14; border-color: var(--gold); }
+  .pill.long.active { background: var(--green); color: #0b0e14; border-color: var(--green); }
+  .pill.short.active { background: var(--red); color: #fff; border-color: var(--red); }
+  .asset-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; background: var(--card2); border-radius: 11px; margin-bottom: 8px; cursor: pointer; }
+  canvas { width: 100%; height: 220px; background: #0e121a; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 8px 0; }
+  .inp { width: 100%; background: #0e121a; border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; color: var(--text); font-size: 15px; font-weight: 700; margin: 8px 0; outline: none; }
+  .inp:focus { border-color: var(--gold); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 0; z-index: 30; }
+  .nav-item { text-align: center; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+  .nav-item.active { color: var(--gold); }
+  .nav-ico { font-size: 18px; display: block; margin-bottom: 2px; }
+  .toast { position: fixed; top: 64px; left: 16px; right: 16px; background: #1e2636; border: 1px solid var(--gold); color: #fff; padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; z-index: 50; display: none; text-align: center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="display:flex;flex-direction:column;line-height:1">
+    <div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:20px;letter-spacing:1.2px;background:linear-gradient(90deg,#ffffff 0%,#ffe07d 55%,#f0b90b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(240,185,11,0.3))">
+      COINBOSS
+    </div>
+    <span style="font-size:9px;letter-spacing:3.5px;color:#848e9c;font-weight:700;margin-top:3px">EXCHANGE</span>
+  </div>
+  <div class="bal-pill" id="topBal">0 🪙</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 1. ГЛАВНАЯ -->
+<div class="page active" id="pg-home">
+  <div class="card" style="background:linear-gradient(145deg,#181f2e 0%,#121620 100%);border-color:#2e384d">
+    <div style="display:inline-block;background:rgba(240,185,11,0.14);color:var(--gold);font-size:11px;font-weight:800;letter-spacing:0.6px;padding:4px 9px;border-radius:6px;margin-bottom:8px">
+      БИРЖА №1 В КРОЛЕВСКОЙ ФЕДЕРАЦИИ
+    </div>
+    <div style="font-size:21px;font-weight:800;line-height:1.25;margin-bottom:6px">
+      Торгуйте криптоактивами на уровне <span class="gold">CoinBoss</span>
+    </div>
+    <div class="muted" style="line-height:1.45;margin-bottom:12px">
+      Открывайте сделки с игровыми криптоактивами по живым рыночным котировкам, собирайте сильный портфель и приумножайте свой капитал вместе с <b>CoinBoss</b>.
+    </div>
+    <div style="background:rgba(11,14,20,0.65);border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-bottom:12px">
+      <div class="row-between">
+        <span class="muted">Общий капитал на бирже</span>
+        <b style="font-size:17px;color:var(--gold)" id="homeTotalEq">0 🪙</b>
+      </div>
+      <div class="row-between" style="margin-top:6px;font-size:12px">
+        <div><span class="muted">Спот PnL:</span> <b id="homeSpotPnl">0 🪙</b></div>
+        <div><span class="muted">Фьючерсы PnL:</span> <b id="homeFutPnl">0 🪙</b></div>
+      </div>
+    </div>
+    <button class="btn btn-gold" style="font-size:15px;padding:13px;letter-spacing:0.3px" onclick="openTrade('BKC','spot')">Начать торговать →</button>
+  </div>
+  <div class="card">
+    <div class="row-between" style="margin-bottom:10px">
+      <b>Лидеры рынка <span class="muted">(3 мин.)</span></b>
+      <span class="muted" id="updTime">—</span>
+    </div>
+    <div id="homeTickers"></div>
+  </div>
+</div>
+
+<!-- 2. ВСЕ АКТИВЫ -->
+<div class="page" id="pg-markets">
+  <div class="card">
+    <div class="row-between" style="margin-bottom:10px">
+      <b>📊 Все активы CoinBoss</b>
+      <span class="muted">Мин. ордер: 100 🪙</span>
+    </div>
+    <div class="pills">
+      <div class="pill active" id="srt-def" onclick="setSort('def')">Все</div>
+      <div class="pill" id="srt-gain" onclick="setSort('gain')">📈 По росту</div>
+      <div class="pill" id="srt-loss" onclick="setSort('loss')">📉 По падению</div>
+    </div>
+    <div id="marketsList"></div>
+  </div>
+</div>
+
+<!-- 3. ТОРГОВЛЯ (СПОТ + ФЬЮЧЕРСЫ) -->
+<div class="page" id="pg-trade">
+  <div class="card">
+    <div class="row-between">
+      <div>
+        <div style="font-size:18px;font-weight:800" id="trPair">₿ BKC / COIN</div>
+        <div class="muted" id="trSub">BitKrolCoin • Комиссия: 0.50%</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:18px;font-weight:800" id="trPrice">0 🪙</div>
+        <div style="font-size:12px;font-weight:700" id="trChg">+0.00%</div>
+      </div>
+    </div>
+    <div class="pills" style="margin-top:10px">
+      <div class="pill active" id="tf-5m" onclick="setTf('5m')">5m</div>
+      <div class="pill" id="tf-1h" onclick="setTf('1h')">1h</div>
+      <div class="pill" id="tf-1d" onclick="setTf('1d')">1d</div>
+    </div>
+    <canvas id="chartCanvas" width="760" height="420"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="pills">
+      <div class="pill active" id="md-spot" onclick="setMode('spot')">📈 Спот</div>
+      <div class="pill" id="md-fut" onclick="setMode('fut')">⚡ Фьючерсы</div>
+    </div>
+
+    <!-- СПОТ ПАНЕЛЬ -->
+    <div id="box-spot">
+      <div class="pills">
+        <div class="pill long active" id="sp-buy" onclick="setSpotSide('BUY')">🟢 Купить</div>
+        <div class="pill short" id="sp-sell" onclick="setSpotSide('SELL')">🔴 Продать</div>
+      </div>
+      <div class="muted" id="spotHint">Доступно: 0 🪙 (минимум 100 🪙)</div>
+      <input class="inp" id="spotInput" type="number" step="any" placeholder="Сумма в монетах (от 100)">
+      <div class="pills" id="spotQuickBtns"></div>
+      <button class="btn btn-green" id="spotExecBtn" onclick="execSpot()">🟢 Купить BKC</button>
+    </div>
+
+    <!-- ФЬЮЧЕРСЫ ПАНЕЛЬ -->
+    <div id="box-fut" style="display:none">
+      <div class="pills">
+        <div class="pill long active" id="ft-long" onclick="setFutSide('LONG')">🟢 LONG (Рост)</div>
+        <div class="pill short" id="ft-short" onclick="setFutSide('SHORT')">🔴 SHORT (Падение)</div>
+      </div>
+      <div class="pills">
+        <div class="pill" id="lv-2" onclick="setLev(2)">x2</div>
+        <div class="pill active" id="lv-5" onclick="setLev(5)">x5</div>
+        <div class="pill" id="lv-10" onclick="setLev(10)">x10</div>
+        <div class="pill" id="lv-20" onclick="setLev(20)">x20</div>
+      </div>
+      <div class="muted" id="futHint">Мин. маржа: 20 🪙 (объём ≥ 100 🪙) • Ликвидация при -99%</div>
+      <input class="inp" id="futInput" type="number" placeholder="Маржа в монетах">
+      <button class="btn btn-green" id="futExecBtn" onclick="execFuture()">🚀 Открыть LONG x5</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. АКТИВЫ (ПОРТФЕЛЬ + ФЬЮЧЕРСЫ) -->
+<div class="page" id="pg-assets">
+  <div class="card">
+    <div class="row-between" style="margin-bottom:8px">
+      <b>💼 Мой портфель (Спот)</b>
+      <b id="pfSpotSummary">0 🪙</b>
+    </div>
+    <div id="pfSpotList"></div>
+  </div>
+  <div class="card">
+    <div class="row-between" style="margin-bottom:8px">
+      <b>⚡ Активные фьючерсы</b>
+      <b id="pfFutSummary">0 🪙</b>
+    </div>
+    <div id="pfFutList"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" id="nv-home" onclick="goPage('home')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>Главная
+  </div>
+  <div class="nav-item" id="nv-markets" onclick="goPage('markets')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><path d="M4 19h16M7 15v-5m5 5V6m5 9v-3"/></svg>Все активы
+  </div>
+  <div class="nav-item" id="nv-trade" onclick="goPage('trade')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Торговля
+  </div>
+  <div class="nav-item" id="nv-assets" onclick="goPage('assets')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2"/></svg>Мои активы
+  </div>
+</div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+const qs = new URLSearchParams(location.search);
+const API = (qs.get('api') || '').replace(/\/$/, '');
+const UID = qs.get('uid') || '';
+const SIG = qs.get('sig') || '';
+
+let STATE = null;
+let curAsset = 'BKC';
+let curTf = '5m';
+let curMode = 'spot';
+let spotSide = 'BUY';
+let futSide = 'LONG';
+let futLev = 5;
+let sortMode = 'def';
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._tTmr);
+  window._tTmr = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function fmtP(p) {
+  if (p >= 100) return p.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (p >= 1) return p.toFixed(4);
+  return p.toFixed(6);
+}
+
+async function apiReq(path, method = 'GET', body = null) {
+  const sep = path.includes('?') ? '&' : '?';
+  const url = `${API}${path}${sep}uid=${encodeURIComponent(UID)}&sig=${encodeURIComponent(SIG)}`;
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Pinggy-No-Screen': '1',
+      'X-Tg-Init-Data': (tg && tg.initData) ? tg.initData : ''
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
+  return data;
+}
+
+function goPage(pg) {
+  document.querySelectorAll('.page').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+  document.getElementById('pg-' + pg).classList.add('active');
+  document.getElementById('nv-' + pg).classList.add('active');
+  if (pg === 'trade') drawChart();
+}
+
+function openTrade(code, mode) {
+  curAsset = code;
+  goPage('trade');
+  setMode(mode);
+  renderTradeHeader();
+}
+
+function setSort(m) {
+  sortMode = m;
+  ['def', 'gain', 'loss'].forEach(k => document.getElementById('srt-' + k).classList.toggle('active', k === m));
+  renderMarkets();
+}
+
+function setTf(tf) {
+  curTf = tf;
+  ['5m', '1h', '1d'].forEach(k => document.getElementById('tf-' + k).classList.toggle('active', k === tf));
+  drawChart();
+}
+
+function setMode(m) {
+  curMode = m;
+  document.getElementById('md-spot').classList.toggle('active', m === 'spot');
+  document.getElementById('md-fut').classList.toggle('active', m === 'fut');
+  document.getElementById('box-spot').style.display = m === 'spot' ? 'block' : 'none';
+  document.getElementById('box-fut').style.display = m === 'fut' ? 'block' : 'none';
+  renderOrderBoxes();
+}
+
+function setSpotSide(s) {
+  spotSide = s;
+  document.getElementById('sp-buy').classList.toggle('active', s === 'BUY');
+  document.getElementById('sp-sell').classList.toggle('active', s === 'SELL');
+  renderOrderBoxes();
+}
+
+function setFutSide(s) {
+  futSide = s;
+  document.getElementById('ft-long').classList.toggle('active', s === 'LONG');
+  document.getElementById('ft-short').classList.toggle('active', s === 'SHORT');
+  renderOrderBoxes();
+}
+
+function setLev(l) {
+  futLev = l;
+  [2, 5, 10, 20].forEach(k => document.getElementById('lv-' + k).classList.toggle('active', k === l));
+  renderOrderBoxes();
+}
+
+function getAssetObj(code) {
+  return (STATE && STATE.assets.find(a => a.code === code)) || null;
+}
+
+function renderAll() {
+  if (!STATE) return;
+  document.getElementById('topBal').textContent = `${STATE.balance} 🪙`;
+  document.getElementById('updTime').textContent = `Обновлено: ${STATE.updated_at}`;
+
+  const pf = STATE.portfolio;
+  const totalEq = STATE.balance + pf.spot_val + pf.fut_margin + pf.fut_pnl;
+  document.getElementById('homeTotalEq').textContent = `${totalEq} 🪙`;
+
+  const spEl = document.getElementById('homeSpotPnl');
+  spEl.textContent = `${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} 🪙 (${pf.spot_pnl_pct.toFixed(2)}%)`;
+  spEl.className = pf.spot_pnl >= 0 ? 'green' : 'red';
+
+  const fuEl = document.getElementById('homeFutPnl');
+  fuEl.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} 🪙 (${pf.fut_pnl_pct.toFixed(2)}%)`;
+  fuEl.className = pf.fut_pnl >= 0 ? 'green' : 'red';
+
+  document.getElementById('homeTickers').innerHTML = STATE.assets.map(a => `
+    <div class="asset-row" onclick="openTrade('${a.code}','spot')">
+      <div><b>${a.icon} ${a.code}/COIN</b><div class="muted">${a.name}</div></div>
+      <div style="text-align:right"><b>${fmtP(a.price)} 🪙</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+    </div>
+  `).join('');
+
+  renderMarkets();
+  renderTradeHeader();
+  renderOrderBoxes();
+  renderPortfolio();
+  drawChart();
+}
+
+function renderMarkets() {
+  if (!STATE) return;
+  let arr = [...STATE.assets];
+  if (sortMode === 'gain') arr.sort((a, b) => b.change_24h - a.change_24h);
+  if (sortMode === 'loss') arr.sort((a, b) => a.change_24h - b.change_24h);
+
+  document.getElementById('marketsList').innerHTML = arr.map(a => `
+    <div class="asset-row" onclick="openTrade('${a.code}','spot')">
+      <div><b>${a.icon} ${a.code}</b> <span class="muted">${a.name}</span><div class="muted">24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}</div></div>
+      <div style="text-align:right"><b>${fmtP(a.price)} 🪙</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+    </div>
+  `).join('');
+}
+
+function renderTradeHeader() {
+  const a = getAssetObj(curAsset);
+  if (!a) return;
+  const feePct = (STATE.fee_rate * 100).toFixed(2);
+  document.getElementById('trPair').textContent = `${a.icon} ${a.code} / COIN`;
+  document.getElementById('trSub').textContent = `${a.name} • Комиссия: ${feePct}%`;
+  document.getElementById('trPrice').textContent = `${fmtP(a.price)} 🪙`;
+  const chEl = document.getElementById('trChg');
+  chEl.textContent = `${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%`;
+  chEl.className = a.change_24h >= 0 ? 'green' : 'red';
+}
+function renderOrderBoxes() {
+  if (!STATE) return;
+  const holding = STATE.portfolio.spot_items.find(x => x.asset === curAsset);
+  const myQty = holding ? holding.qty_str : '0.00000000';
+  const myVal = holding ? holding.val : 0;
+
+  if (spotSide === 'BUY') {
+    document.getElementById('spotHint').textContent = `Доступно: ${STATE.balance} 🪙 (мин. 100 🪙)`;
+    document.getElementById('spotInput').placeholder = 'Сумма в монетах (от 100)';
+    document.getElementById('spotQuickBtns').innerHTML = [100, 500, 1000, 5000].map(v =>
+      `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} 🪙</div>`
+    ).join('');
+    const btn = document.getElementById('spotExecBtn');
+    btn.className = 'btn btn-green';
+    btn.textContent = `🟢 Купить ${curAsset}`;
+  } else {
+    document.getElementById('spotHint').textContent = `В наличии: ${myQty} ${curAsset} (~${myVal} 🪙)`;
+    document.getElementById('spotInput').placeholder = `Количество ${curAsset} (напр. 0.005)`;
+    document.getElementById('spotQuickBtns').innerHTML = holding
+      ? `<div class="pill" onclick="execSpot(true)">Продать ВСЁ (${myQty})</div>`
+      : '';
+    const btn = document.getElementById('spotExecBtn');
+    btn.className = 'btn btn-red';
+    btn.textContent = `🔴 Продать ${curAsset}`;
+  }
+
+  const minM = Math.max(5, Math.ceil(100 / futLev));
+  document.getElementById('futHint').textContent = `Мин. маржа для x${futLev}: ${minM} 🪙 (объём ≥ 100 🪙) • Ликв. при -99%`;
+  const fBtn = document.getElementById('futExecBtn');
+  fBtn.className = futSide === 'LONG' ? 'btn btn-green' : 'btn btn-red';
+  fBtn.textContent = `🚀 Открыть ${futSide} x${futLev} (${curAsset})`;
+}
+
+function renderPortfolio() {
+  if (!STATE) return;
+  const pf = STATE.portfolio;
+  const spSum = document.getElementById('pfSpotSummary');
+  spSum.textContent = `${pf.spot_val} 🪙 (${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} 🪙)`;
+  spSum.className = pf.spot_pnl >= 0 ? 'green' : 'red';
+
+  document.getElementById('pfSpotList').innerHTML = pf.spot_items.length
+    ? pf.spot_items.map(it => `
+      <div class="asset-row" onclick="openTrade('${it.asset}','spot')">
+        <div><b>${it.asset}</b>: <code>${it.qty_str}</code><div class="muted">Ср. вход: ${fmtP(it.avg_entry)}</div></div>
+        <div style="text-align:right"><b>${it.val} 🪙</b><div class="${it.pnl >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${it.pnl >= 0 ? '+' : ''}${it.pnl} 🪙 (${it.pnl_pct.toFixed(2)}%)</div></div>
+      </div>
+    `).join('')
+    : '<div class="muted">Портфель пуст. Купите BKC на споте!</div>';
+
+  const fuSum = document.getElementById('pfFutSummary');
+  fuSum.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} 🪙 (${pf.fut_pnl_pct.toFixed(2)}%)`;
+  fuSum.className = pf.fut_pnl >= 0 ? 'green' : 'red';
+
+  document.getElementById('pfFutList').innerHTML = pf.futures.length
+    ? pf.futures.map(f => `
+      <div class="card" style="background:var(--card2);margin-bottom:8px">
+        <div class="row-between">
+          <b>${f.side === 'LONG' ? '🟢 LONG' : '🔴 SHORT'} ${f.asset} x${f.leverage}</b>
+          <b class="${f.pnl_coins >= 0 ? 'green' : 'red'}">${f.pnl_coins >= 0 ? '+' : ''}${f.pnl_coins} 🪙 (${f.pnl_pct.toFixed(2)}%)</b>
+        </div>
+        <div class="muted" style="margin:6px 0">Маржа: ${f.margin} 🪙 • Вход: ${fmtP(f.entry_price)} • Ликв: ${fmtP(f.liq_price)}</div>
+        <button class="btn btn-dark" style="padding:8px" onclick="closeFuture(${f.id})">💰 Закрыть позицию</button>
+      </div>
+    `).join('')
+    : '<div class="muted">Нет открытых фьючерсных сделок.</div>';
+}
+
+function drawChart() {
+  const a = getAssetObj(curAsset);
+  if (!a) return;
+  const candles = a.candles[curTf] || [];
+  const cv = document.getElementById('chartCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!candles.length) return;
+
+  const padL = 14, padR = 78, padT = 18, padB = 18;
+  const gW = W - padL - padR, gH = H - padT - padB;
+  let maxP = Math.max(...candles.map(c => c.h));
+  let minP = Math.min(...candles.map(c => c.l));
+  if (maxP <= minP) maxP = minP * 1.01 + 0.0001;
+  const span = maxP - minP;
+
+  ctx.strokeStyle = '#1f2633';
+  ctx.lineWidth = 1;
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillStyle = '#848e9c';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (gH * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gW, y); ctx.stroke();
+    ctx.fillText(fmtP(maxP - (span * i) / 4), padL + gW + 8, y + 5);
+  }
+
+  const slot = gW / candles.length;
+  const bw = Math.max(4, slot * 0.62);
+  candles.forEach((c, i) => {
+    const x = padL + i * slot + slot / 2;
+    const yH = padT + ((maxP - c.h) / span) * gH;
+    const yL = padT + ((maxP - c.l) / span) * gH;
+    const yO = padT + ((maxP - c.o) / span) * gH;
+    const yC = padT + ((maxP - c.c) / span) * gH;
+    const up = c.c >= c.o;
+    ctx.strokeStyle = up ? '#0ecb81' : '#f6465d';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+    ctx.fillRect(x - bw / 2, Math.min(yO, yC), bw, Math.max(2, Math.abs(yC - yO)));
+  });
+}
+
+async function execSpot(sellAll = false) {
+  try {
+    const val = parseFloat(document.getElementById('spotInput').value);
+    const body = spotSide === 'BUY'
+      ? { side: 'BUY', asset: curAsset, coins: Math.floor(val || 0) }
+      : { side: 'SELL', asset: curAsset, qty: val || 0, sell_all: sellAll };
+    const r = await apiReq('/api/exchange/spot', 'POST', body);
+    document.getElementById('spotInput').value = '';
+    toast('✅ ' + r.msg);
+    await loadState();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
+async function execFuture() {
+  try {
+    const margin = Math.floor(parseFloat(document.getElementById('futInput').value) || 0);
+    const r = await apiReq('/api/exchange/future/open', 'POST', {
+      asset: curAsset, side: futSide, leverage: futLev, margin
+    });
+    document.getElementById('futInput').value = '';
+    toast('⚡ ' + r.msg);
+    await loadState();
+    goPage('assets');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
+async function closeFuture(id) {
+  try {
+    const r = await apiReq('/api/exchange/future/close', 'POST', { id });
+    toast('💰 ' + r.msg);
+    await loadState();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
+async function loadState() {
+  try {
+    STATE = await apiReq('/api/exchange/state');
+    renderAll();
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+loadState();
+setInterval(loadState, 15000);
+</script>
+</body>
+</html>

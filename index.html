@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Кроля Crash</title>
+<script>document.write('<scr'+'ipt src="https://telegram.org' + '/js/telegram-web-app.js"></scr'+'ipt>');</script>
+<style>
+:root{
+  --bg:#070a10;--card:#101522;--card2:#161d2f;--border:#222c44;
+  --text:#f0f6fc;--muted:#7d8590;--green:#2ea043;--green-glow:rgba(46,160,67,.35);
+  --red:#f85149;--red-glow:rgba(248,81,73,.35);--gold:#f2cc60;--blue:#2f81f7;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:12px;background:radial-gradient(circle at top,#111829 0%,var(--bg) 70%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;min-height:100vh}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:rgba(22,29,47,.96);backdrop-filter:blur(10px);border:1px solid var(--border);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:999;opacity:0;transition:all .28s cubic-bezier(.2,.8,.2,1);max-width:92%;text-align:center;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.err{border-color:var(--red);color:#ffa198;background:rgba(45,16,20,.96)}
+.toast.ok{border-color:var(--green);color:#7ee787;background:rgba(14,38,22,.96)}
+.top-bar,.controls,.feed{background:linear-gradient(180deg,rgba(22,29,47,.85) 0%,rgba(16,21,34,.95) 100%);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.top-bar{display:flex;justify-content:space-between;align-items:center}
+.bal{font-size:17px;font-weight:900;color:#3fb950;text-shadow:0 0 12px rgba(63,185,80,.3)}
+.hist-bar{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;min-height:26px;align-items:center}
+.hist-pill{padding:4px 10px;border-radius:9px;font-size:11px;font-weight:800;background:var(--card);border:1px solid var(--border);letter-spacing:.3px}
+.h-low{color:#ff7b72;border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
+.h-mid{color:#56d364;border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
+.h-high{color:var(--gold);border-color:rgba(242,204,96,.45);background:rgba(242,204,96,.1)}
+.stage{position:relative;height:225px;background:radial-gradient(circle at 50% 90%,#17243d 0%,#0b0f19 100%);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:10px;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+canvas{width:100%;height:100%;display:block}
+.mult-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.mult-val{font-size:50px;font-weight:900;letter-spacing:-1.5px;text-shadow:0 4px 24px rgba(0,0,0,.8);transition:color .15s}
+.mult-sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(7,10,16,.65);border:1px solid rgba(255,255,255,.08)}
+.cd-wrap{width:170px;height:6px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;margin-top:8px;display:none}
+.cd-fill{height:100%;background:linear-gradient(90deg,#f2cc60,#ff9f1c);width:100%;transition:width .15s linear}
+.rabbit{position:absolute;font-size:36px;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.75));transition:transform .1s ease-out}
+input{width:100%;background:#080b12;border:1px solid var(--border);color:#fff;padding:11px 14px;border-radius:11px;font-size:16px;font-weight:800;outline:none;margin-bottom:8px;transition:border-color .2s}
+input:focus{border-color:var(--blue)}
+.quick-btns{display:flex;gap:6px;margin-bottom:10px}
+.q-btn{flex:1;background:var(--card2);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;transition:transform .08s,background .15s}
+.q-btn:active{transform:scale(.95);background:#222c44}
+.main-btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;letter-spacing:.3px;transition:transform .08s,opacity .15s}
+.main-btn:active:not(:disabled){transform:scale(.98)}
+.btn-blue{background:linear-gradient(135deg,#388bfd,#1f6feb);box-shadow:0 4px 16px rgba(31,111,235,.35)}
+.btn-green{background:linear-gradient(135deg,#3fb950,#238636);box-shadow:0 4px 16px var(--green-glow)}
+.btn-red{background:linear-gradient(135deg,#f85149,#da3633);box-shadow:0 4px 16px var(--red-glow)}
+.btn-gold{background:linear-gradient(135deg,#e3b341,#b07d14);box-shadow:0 4px 16px rgba(210,153,34,.35)}
+.btn-disabled{background:#1b2234;color:#6e7681;border:1px solid var(--border);cursor:not-allowed;box-shadow:none}
+.bet-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid rgba(255,255,255,.04);margin-top:6px}
+</style>
+</head>
+<body>
+<div id="toastBox" class="toast"></div>
+<div class="top-bar">
+  <div><div style="font-size:11px;color:var(--muted)">💰 Баланс</div><div class="bal"><span id="balVal">0</span> монет</div></div>
+  <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">👤 Игрок</div><div style="font-weight:800" id="playerName">Загрузка...</div></div>
+</div>
+<div class="hist-bar" id="histBar"></div>
+<div class="stage">
+  <canvas id="graphCanvas"></canvas>
+  <div id="rabbitEl" class="rabbit" style="left:16px;bottom:18px">🐇</div>
+  <div class="mult-overlay">
+    <div class="mult-val" id="multText">x1.00</div>
+    <div class="mult-sub" id="phaseText" style="color:var(--gold)">Ожидание ставок</div>
+    <div class="cd-wrap" id="cdWrap"><div class="cd-fill" id="cdFill"></div></div>
+  </div>
+</div>
+<div class="controls">
+  <div id="betControls">
+    <input type="number" id="betInput" value="50" min="10" placeholder="Сумма ставки">
+    <div class="quick-btns">
+      <button class="q-btn" onclick="multBet(0.5)">×0.5</button>
+      <button class="q-btn" onclick="multBet(2)">×2</button>
+      <button class="q-btn" onclick="multBet(3)">×3</button>
+      <button class="q-btn" onclick="multBet(5)">×5</button>
+    </div>
+  </div>
+  <button id="actionBtn" class="main-btn btn-blue" onclick="handleAction()">🚀 Поставить ставку</button>
+</div>
+<div class="feed">
+  <div style="font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px">📊 Ставки стола (<span id="playersCnt">0</span>)</div>
+  <div id="betsList"></div>
+</div>
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+const qParams = new URLSearchParams(window.location.search);
+const apiBase = (qParams.get('api') || '').replace(/\/+$/, '');
+const uidParam = qParams.get('uid') || '';
+const sigParam = qParams.get('sig') || '';
+const authQuery = `init_data=${encodeURIComponent(tg?.initData || '')}&uid=${encodeURIComponent(uidParam)}&sig=${encodeURIComponent(sigParam)}`;
+
+let state = null;
+let isBusy = false;
+let toastTimer = null;
+
+function showToast(msg, type = 'err') {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
+}
+
+function multBet(factor) {
+  const inp = document.getElementById('betInput');
+  let val = Math.floor((Number(inp.value) || 50) * factor);
+  if (state && state.balance > 0) val = Math.min(val, state.balance);
+  inp.value = Math.max(10, val);
+}
+
+async function apiCall(endpoint, bodyObj) {
+  if (!apiBase) return showToast('Ошибка: не передан адрес сервера бота');
+  isBusy = true;
+  try {
+    const resp = await fetch(`${apiBase}${endpoint}?${authQuery}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'X-Pinggy-No-Screen': 'true' },
+      body: JSON.stringify(bodyObj || {})
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(data.error || 'Ошибка запроса');
+      return;
+    }
+    if (endpoint.includes('cashout') && data.my_bet && data.my_bet.win > 0) {
+      showToast(`🎉 Вы забрали +${data.my_bet.win} монет!`, 'ok');
+    } else if (endpoint.includes('cancel')) {
+      showToast('↩️ Ставка отменена, монеты возвращены', 'ok');
+    }
+    updateUI(data);
+  } catch (e) {
+    showToast('Нет связи с сервером бота');
+  } finally {
+    isBusy = false;
+  }
+}
+
+async function handleAction() {
+  if (!state || isBusy) return;
+  const st = state.status;
+  const my = state.my_bet;
+  if (st === 'betting' || (st === 'countdown' && !my)) {
+    const amount = Math.floor(Number(document.getElementById('betInput').value) || 0);
+    await apiCall('/api/crash/bet', { amount });
+  } else if (st === 'countdown' && my) {
+    await apiCall('/api/crash/cancel', {});
+  } else if (st === 'flying' && my && my.status === 'playing') {
+    await apiCall('/api/crash/cashout', {});
+  } else if (st === 'crashed') {
+    await apiCall('/api/crash/next', {});
+  }
+}
+function drawGraph(mult, status) {
+  const canvas = document.getElementById('graphCanvas');
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== rect.width || canvas.height !== rect.height) {
+    canvas.width = rect.width; canvas.height = rect.height;
+  }
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(0, (h / 5) * i); ctx.lineTo(w, (h / 5) * i); ctx.stroke();
+  }
+
+  const rabbit = document.getElementById('rabbitEl');
+  if (status === 'betting' || status === 'countdown') {
+    rabbit.style.left = '16px'; rabbit.style.bottom = '18px';
+    rabbit.style.transform = 'rotate(0deg)'; rabbit.textContent = '🐇';
+    return;
+  }
+
+  const progress = Math.min(1, Math.log(Math.max(1, mult)) / Math.log(12));
+  const endX = 24 + progress * (w - 68);
+  const endY = h - 24 - Math.pow(progress, 1.35) * (h - 62);
+
+  const grad = ctx.createLinearGradient(0, h, endX, endY);
+  if (status === 'crashed') {
+    grad.addColorStop(0, 'rgba(248, 81, 73, 0.05)'); grad.addColorStop(1, 'rgba(248, 81, 73, 0.35)');
+    ctx.strokeStyle = '#f85149';
+  } else {
+    grad.addColorStop(0, 'rgba(46, 160, 67, 0.05)'); grad.addColorStop(1, 'rgba(46, 160, 67, 0.35)');
+    ctx.strokeStyle = '#3fb950';
+  }
+
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(16, h - 18); ctx.quadraticCurveTo(endX * 0.55, h - 18, endX, endY); ctx.stroke();
+  ctx.lineTo(endX, h); ctx.lineTo(16, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+  rabbit.style.left = `${endX - 16}px`; rabbit.style.bottom = `${h - endY - 12}px`;
+  rabbit.style.transform = status === 'crashed' ? 'rotate(135deg)' : `rotate(${-15 - progress * 25}deg)`;
+  rabbit.textContent = status === 'crashed' ? '💥' : '🐇';
+}
+
+function updateUI(data) {
+  state = data;
+  document.getElementById('balVal').textContent = data.balance;
+  document.getElementById('playerName').textContent = data.player_name;
+
+  document.getElementById('histBar').innerHTML = (data.history || Array.of()).map(v => {
+    const cls = v < 1.5 ? 'h-low' : (v < 3.0 ? 'h-mid' : 'h-high');
+    return `<div class="hist-pill ${cls}">x${Number(v).toFixed(2)}</div>`;
+  }).join('');
+
+  const multEl = document.getElementById('multText');
+  const phaseEl = document.getElementById('phaseText');
+  const cdWrap = document.getElementById('cdWrap');
+  const cdFill = document.getElementById('cdFill');
+  const btn = document.getElementById('actionBtn');
+  const betCtrls = document.getElementById('betControls');
+  const st = data.status, my = data.my_bet;
+
+  multEl.textContent = `x${Number(data.mult).toFixed(2)}`;
+  cdWrap.style.display = 'none';
+
+  if (st === 'betting') {
+    multEl.style.color = '#f0f6fc'; phaseEl.textContent = '⏳ Ожидание ставок'; phaseEl.style.color = 'var(--gold)';
+    betCtrls.style.display = 'block'; btn.disabled = false; btn.className = 'main-btn btn-blue'; btn.textContent = '🚀 Поставить ставку';
+  } else if (st === 'countdown') {
+    multEl.style.color = 'var(--gold)'; phaseEl.textContent = `🔥 Взлёт через ${Number(data.countdown_left).toFixed(1)} сек.`; phaseEl.style.color = 'var(--gold)';
+    cdWrap.style.display = 'block'; cdFill.style.width = `${Math.min(100, (data.countdown_left / 10) * 100)}%`;
+    if (!my) {
+      betCtrls.style.display = 'block'; btn.disabled = false; btn.className = 'main-btn btn-blue'; btn.textContent = '🚀 Успеть поставить';
+    } else {
+      betCtrls.style.display = 'none'; btn.disabled = false; btn.className = 'main-btn btn-red'; btn.textContent = `↩️ Отменить ставку (${my.amount} монет)`;
+    }
+  } else if (st === 'flying') {
+    betCtrls.style.display = 'none'; multEl.style.color = '#56d364'; phaseEl.textContent = '🐇 Кролик летит!'; phaseEl.style.color = '#56d364';
+    if (my && my.status === 'playing') {
+      const potWin = Math.floor(my.amount * data.mult);
+      btn.disabled = false; btn.className = 'main-btn btn-green'; btn.textContent = `💰 Забрать ${potWin} монет`;
+    } else if (my && my.status === 'won') {
+      btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = `✅ Вы забрали +${my.win} монет (x${my.cashout_mult})`;
+    } else {
+      btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = '⏳ Идёт раунд...';
+    }
+  } else if (st === 'crashed') {
+    betCtrls.style.display = 'none'; multEl.style.color = '#ff7b72'; phaseEl.textContent = '💥 КРОЛИК УПАЛ!'; phaseEl.style.color = '#ff7b72';
+    btn.disabled = false; btn.className = 'main-btn btn-gold'; btn.textContent = '🔄 Новый раунд';
+  }
+
+  const feed = data.feed || Array.of();
+  document.getElementById('playersCnt').textContent = feed.length;
+  document.getElementById('betsList').innerHTML = feed.length === 0
+    ? '<div style="color:var(--muted);padding:10px 0;font-size:12px">Пока никто не поставил. Будьте первым!</div>'
+    : feed.map(b => {
+        let badge = `<span style="color:var(--gold);font-weight:800">В игре</span>`;
+        if (b.status === 'won') badge = `<span style="color:#56d364;font-weight:800">+${b.win} (x${b.cashout_mult})</span>`;
+        if (b.status === 'lost') badge = `<span style="color:#ff7b72;font-weight:800">Сгорела</span>`;
+        return `<div class="bet-item"><span><b>${b.name}</b> • ${b.amount} монет</span>${badge}</div>`;
+      }).join('');
+
+  drawGraph(data.mult, st);
+}
+
+async function silentPoll() {
+  if (!apiBase || isBusy) return;
+  try {
+    const r = await fetch(`${apiBase}/api/crash/state?${authQuery}`, {
+      headers: { 'X-Pinggy-No-Screen': 'true' }
+    });
+    if (r.ok) updateUI(await r.json());
+  } catch (e) {}
+}
+
+async function loopCrashPoll() {
+  await silentPoll();
+  setTimeout(loopCrashPoll, 450);
+}
+loopCrashPoll();
+</script>
+</body>
+</html>

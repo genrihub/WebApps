@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Кроля UNO</title>
+<script>document.write('<scr'+'ipt src="https://telegram.org' + '/js/telegram-web-app.js"></scr'+'ipt>');</script>
+<style>
+:root{
+  --bg:#060911;--panel:rgba(16,22,38,.88);--border:rgba(255,255,255,.09);
+  --text:#f0f6fc;--muted:#8b949e;--gold:#f2cc60;--green:#3fb950;--red:#f85149;
+  --ring-col:#3fb950;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:10px;background:radial-gradient(ellipse at 50% 25%,#162442 0%,#090e1a 60%,var(--bg) 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+#confettiCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:rgba(30,18,24,.96);backdrop-filter:blur(10px);border:1px solid var(--red);color:#ffa198;padding:10px 16px;border-radius:14px;font-weight:800;z-index:999;opacity:0;transition:all .28s cubic-bezier(.2,.8,.2,1);pointer-events:none;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.65)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.top{display:flex;justify-content:space-between;align-items:center;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;padding:9px 13px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.cfg-btn{background:rgba(255,255,255,.08);border:1px solid var(--border);color:#fff;border-radius:11px;padding:6px 10px;font-size:15px;cursor:pointer}
+.players{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;padding:3px 2px 5px}
+.p-chip{background:var(--panel);border:1.5px solid var(--border);border-radius:14px;padding:6px 10px;flex-shrink:0;font-size:12px;display:flex;align-items:center;gap:8px;transition:all .2s;position:relative}
+.p-chip.me{cursor:pointer}
+.p-chip.turn{border-color:#56d364;box-shadow:0 0 14px rgba(86,211,100,.32);transform:translateY(-1px)}
+.p-chip.vip{background:linear-gradient(135deg,rgba(242,204,96,.22) 0%,rgba(28,22,12,.94) 100%);border-color:var(--gold);box-shadow:0 0 16px rgba(242,204,96,.35)}
+.p-chip.elim{opacity:.42;filter:grayscale(.6)}
+.ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2f81f7,#8957e5);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;border:1.5px solid rgba(255,255,255,.25)}
+.p-chip.vip .ava{border-color:var(--gold);box-shadow:0 0 8px rgba(242,204,96,.5)}
+.ava img{width:100%;height:100%;object-fit:cover}
+.vip-tag{display:inline-block;background:linear-gradient(135deg,#f2cc60,#d29922);color:#111;font-size:9px;font-weight:900;padding:1px 5px;border-radius:5px;margin-left:4px;vertical-align:middle}
+.cards-pill{background:rgba(255,255,255,.1);padding:3px 7px;border-radius:8px;font-weight:900;font-size:11px;color:#e2e8f0;display:flex;align-items:center;gap:3px}
+.p-chip.vip .cards-pill{background:rgba(242,204,96,.2);color:var(--gold)}
+.table-area{position:relative;background:radial-gradient(circle at center,#123328 0%,#0b1e19 65%,#081312 100%);border:2px solid rgba(63,185,80,.25);border-radius:24px;padding:16px 14px 18px;text-align:center;margin-bottom:10px;box-shadow:inset 0 0 50px rgba(0,0,0,.75),0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+.table-area{position:relative;background:radial-gradient(circle at center,#123328 0%,#0b1e19 65%,#081312 100%);border:2px solid rgba(63,185,80,.25);border-radius:24px;padding:16px 14px 18px;text-align:center;margin-bottom:10px;box-shadow:inset 0 0 50px rgba(0,0,0,.75),0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+.color-aura{position:absolute;top:52%;left:50%;width:185px;height:185px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--ring-col);box-shadow:0 0 38px var(--ring-col),inset 0 0 28px var(--ring-col);opacity:.6;pointer-events:none;transition:all .35s ease}
+.status-pill{position:relative;z-index:2;display:inline-block;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:900;letter-spacing:.2px;background:rgba(6,9,17,.78);border:1px solid rgba(255,255,255,.12);margin-bottom:14px;backdrop-filter:blur(6px)}
+.center-cards{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;gap:28px;margin:8px 0;min-height:96px}
+.discard-pile{position:relative;width:66px;height:94px}
+.discard-pile .ucard{position:absolute;top:0;left:0;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .25s}
+@keyframes cardSlam{0%{transform:scale(1.35) translateY(-18px) rotate(-12deg);opacity:.4}100%{transform:scale(1) translateY(0) rotate(0deg);opacity:1}}
+.card-slam{animation:cardSlam .28s cubic-bezier(.2,.9,.3,1.15)}
+.ucard{position:relative;width:62px;height:90px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;border:3px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.6),inset 0 1px 2px rgba(255,255,255,.5);user-select:none;transition:transform .16s cubic-bezier(.2,.8,.2,1),opacity .16s,box-shadow .16s;overflow:hidden}
+.ucard::before{content:"";position:absolute;width:82%;height:68%;border-radius:50%;background:rgba(255,255,255,.16);transform:rotate(-24deg);pointer-events:none}
+.ucard .c-num{position:relative;z-index:2;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+.ucard .c-mini{position:absolute;font-size:10px;font-weight:900;z-index:2;line-height:1}
+.ucard .tl{top:4px;left:5px}
+.ucard .br{bottom:4px;right:5px;transform:rotate(180deg)}
+.c-red{background:linear-gradient(145deg,#ff5252 0%,#b71c1c 100%)}
+.c-blue{background:linear-gradient(145deg,#3b82f6 0%,#1d4ed8 100%)}
+.c-green{background:linear-gradient(145deg,#22c55e 0%,#15803d 100%)}
+.c-yellow{background:linear-gradient(145deg,#facc15 0%,#ca8a04 100%);color:#111}
+.c-yellow .c-num{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.c-wild{background:conic-gradient(from 45deg,#ef4444 0 90deg,#3b82f6 90deg 180deg,#22c55e 180deg 270deg,#eab308 270deg 360deg)}
+.c-wild .c-num{background:rgba(10,14,24,.78);padding:4px 7px;border-radius:50%;font-size:18px}
+.deck-btn{position:relative;width:62px;height:90px;border-radius:12px;background:repeating-linear-gradient(45deg,#182238,#182238 6px,#12192b 6px,#12192b 12px);border:2.5px solid #3c4d73;color:#fff;font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.55);transition:transform .12s,border-color .2s}
+.deck-btn:active{transform:scale(.93)}
+.deck-btn.active{border-color:var(--gold);box-shadow:0 0 20px rgba(242,204,96,.45)}
+.hand-box{background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:20px;padding:12px;margin-top:auto}
+.hand-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.hand-card{cursor:pointer;opacity:.34;filter:grayscale(.25)}
+.hand-card.playable{opacity:1;filter:none;transform:translateY(-4px);box-shadow:0 8px 18px rgba(255,255,255,.22)}
+.hand-card.same-val{opacity:.95;filter:none;box-shadow:0 0 14px rgba(242,204,96,.45)}
+.hand-card.selected{opacity:1;filter:none;transform:translateY(-12px) scale(1.06);border-color:var(--gold);box-shadow:0 12px 24px rgba(242,204,96,.65);z-index:5}
+.sel-bar{display:none;gap:8px;margin-bottom:10px}
+.sel-ok{flex:1;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#3fb950,#1f7a34);color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 15px rgba(63,185,80,.4)}
+.sel-cancel{padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:#1b2236;color:#fff;font-weight:900;cursor:pointer}
+.modal-bg{position:fixed;inset:0;background:rgba(4,7,14,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:99}
+.modal-box{background:#12192b;border:1px solid var(--border);border-radius:20px;padding:18px;width:270px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.c-pick{padding:16px;border:none;border-radius:14px;font-weight:900;font-size:14px;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.emote-row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.em-btn{flex:1;padding:12px 6px;border-radius:14px;border:1px solid var(--border);background:#1a233a;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800}
+.em-btn:active{transform:scale(.92)}
+@keyframes emoteFloat{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}80%{transform:translate(-50%,-75%) scale(1);opacity:1}100%{transform:translate(-50%,-95%) scale(.8);opacity:0}}
+.emote-pop{position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);background:rgba(15,21,36,.92);border:1.5px solid var(--gold);border-radius:22px;padding:14px 20px;text-align:center;z-index:950;pointer-events:none;animation:emoteFloat 2.4s ease forwards;box-shadow:0 12px 35px rgba(0,0,0,.7)}
+.cfg-row{display:flex;justify-content:space-between;align-items:center;background:#1a233a;padding:11px 13px;border-radius:12px;margin-top:10px;font-weight:800}
+.res-card{border-radius:22px;padding:20px 16px;text-align:center;margin-bottom:10px;animation:cardSlam .35s ease}
+.res-win{background:radial-gradient(circle at top,rgba(63,185,80,.28),rgba(16,22,38,.96));border:2px solid var(--green);box-shadow:0 12px 35px rgba(63,185,80,.3)}
+.res-lose{background:radial-gradient(circle at top,rgba(248,81,73,.22),rgba(16,22,38,.96));border:2px solid rgba(248,81,73,.6);box-shadow:0 12px 35px rgba(0,0,0,.5)}
+.next-btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#f2cc60,#c68b00);color:#111;font-size:15px;font-weight:900;cursor:pointer;margin-top:14px;box-shadow:0 4px 16px rgba(242,204,96,.4)}
+.rm-card{background:radial-gradient(circle at top,rgba(47,129,247,.22),rgba(16,22,38,.96));border:2px solid #3b82f6;border-radius:22px;padding:18px 16px;text-align:center;margin-bottom:10px;box-shadow:0 12px 35px rgba(0,0,0,.55)}
+.ring-wrap{position:relative;width:78px;height:78px;margin:10px auto}
+.ring-svg{transform:rotate(-90deg);width:78px;height:78px}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:6}
+.ring-fg{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .35s linear}
+.ring-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:var(--gold)}
+.rm-btns{display:flex;gap:10px;margin-top:14px}
+.rm-yes{flex:1;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#3fb950,#1f7a34);color:#fff;font-weight:900;font-size:14px;cursor:pointer}
+.rm-no{flex:1;padding:13px;border:1px solid rgba(248,81,73,.5);border-radius:12px;background:rgba(248,81,73,.16);color:#ffa198;font-weight:900;font-size:14px;cursor:pointer}
+.spec-banner{background:rgba(47,129,247,.16);border:1px solid rgba(47,129,247,.45);border-radius:14px;padding:10px;text-align:center;color:#93c5fd;font-weight:800;margin-top:auto}
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div id="toast" class="toast"></div>
+<div id="emoteStage"></div>
+<div class="top">
+  <div><div style="font-size:11px;color:var(--muted)">💰 Баланс</div><div style="font-size:16px;font-weight:900;color:var(--green)"><span id="bal">0</span> 🪙</div></div>
+  <div style="text-align:center"><div style="font-size:11px;color:var(--muted)">🏆 Банк стола</div><div style="font-size:17px;font-weight:900;color:var(--gold)"><span id="pot">0</span> 🪙</div></div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">⏳ Ход</div><div style="font-size:16px;font-weight:900" id="timer">—</div></div>
+    <button class="cfg-btn" onclick="openSettings()">⚙️</button>
+  </div>
+</div>
+<div class="players" id="playersRow"></div>
+<div id="resArea" style="display:none"></div>
+<div class="table-area" id="tableArea">
+  <div class="color-aura" id="colorAura"></div>
+  <div class="status-pill" id="turnLabel">Загрузка стола...</div>
+  <div class="center-cards">
+    <div id="deckBtn" class="deck-btn" onclick="onDraw()"><span style="font-size:20px">🐇</span><span id="drawLabel">Взять</span></div>
+    <div class="discard-pile" id="discardPile"></div>
+  </div>
+  <div style="position:relative;z-index:2;font-size:11px;color:#cbd5e1;margin-top:10px">Активный цвет: <b id="colorLabel">—</b></div>
+</div>
+<div class="hand-box" id="handBox">
+  <div class="sel-bar" id="selBar">
+    <button class="sel-ok" id="selOkBtn" onclick="submitSelected()">✅ Положить выбранные (1 шт.)</button>
+    <button class="sel-cancel" onclick="clearSelection()">✖</button>
+  </div>
+  <div style="font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.4px">Ваша рука (<span id="handCnt">0</span>)</div>
+  <div class="hand-grid" id="handGrid"></div>
+</div>
+<div class="spec-banner" id="specBanner" style="display:none">👁 Вы выбыли из этой раздачи — режим наблюдателя</div>
+
+<div class="modal-bg" id="colorModal">
+  <div class="modal-box">
+    <div style="font-weight:900;font-size:15px">🌈 Заказать цвет</div>
+    <div class="c-grid">
+      <button class="c-pick c-red" onclick="pickColor('red')">Красный</button>
+      <button class="c-pick c-blue" onclick="pickColor('blue')">Синий</button>
+      <button class="c-pick c-green" onclick="pickColor('green')">Зелёный</button>
+      <button class="c-pick c-yellow" style="color:#111" onclick="pickColor('yellow')">Жёлтый</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="emoteModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <div style="font-weight:900;font-size:15px">🎭 Отправить реакцию за стол</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">Увидят все игроки за столом</div>
+    <div class="emote-row">
+      <button class="em-btn" onclick="sendEmote('cry')"><span style="font-size:28px">😭</span><span>Эх, карты...</span></button>
+      <button class="em-btn" onclick="sendEmote('party')"><span style="font-size:28px">🥳</span><span>Победа!</span></button>
+      <button class="em-btn" onclick="sendEmote('rabbit')"><span style="font-size:28px">🐇🍀</span><span>Удачи!</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="cfgModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <div style="font-weight:900;font-size:15px">⚙️ Мини-настройки</div>
+    <div class="cfg-row">
+      <span>🔊 Звуки в игре</span>
+      <button class="cfg-btn" id="cfgSndBtn" onclick="toggleSound()">Вкл</button>
+    </div>
+    <div class="cfg-row" id="cfgVipRow" style="display:none">
+      <span>💎 Стиль VIP за столом</span>
+      <button class="cfg-btn" id="cfgVipBtn" onclick="toggleVipStyle()">Вкл</button>
+    </div>
+    <button class="next-btn" style="margin-top:14px;padding:10px" onclick="document.getElementById('cfgModal').style.display='none'">Готово</button>
+  </div>
+</div>
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+const q = new URLSearchParams(location.search);
+const apiBase = (q.get('api') || '').replace(/\/+$/, '');
+const tid = q.get('tid') || '';
+const myUid = Number(q.get('uid') || 0);
+const authQ = `init_data=${encodeURIComponent(tg?.initData || '')}&uid=${encodeURIComponent(q.get('uid') || '')}&sig=${encodeURIComponent(q.get('sig') || '')}&tid=${encodeURIComponent(tid)}`;
+
+let state = null, selectedOrder = [], pendingIndices = [], pendingLeadIdx = -1, toastT = null, failCnt = 0;
+let soundOn = true, lastTopKey = '', lastStatus = '', lastEmoteId = 0;
+
+const VAL_MAP = { skip: '🚫', rev: '🔄', wild: '🌈', '+2': '+2', '+4': '+4' };
+const COL_RU = { red: '🔴 Красный', blue: '🔵 Синий', green: '🟢 Зелёный', yellow: '🟡 Жёлтый' };
+const RING_HEX = { red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#eab308' };
+const PILE_ANGLES = [-16, 11, -7, 14, 0];
+const EMOTES_MAP = {
+  cry: { icon: '😭', label: 'Плачет над картами...', freqs:[420,320] , type: 'sine' },
+  party: { icon: '🥳🎉', label: 'Празднует победу!', freqs: [523, 659, 784], type: 'triangle' },
+  rabbit: { icon: '🐇🍀', label: 'Кроля желает удачи!', freqs: [587, 784, 880], type: 'triangle' }
+};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freqs, dur = 0.08, type = 'sine', vol = 0.08) {
+  if (!soundOn) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    freqs.forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, audioCtx.currentTime + idx * 0.07);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime + idx * 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.07 + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + idx * 0.07);
+      osc.stop(audioCtx.currentTime + idx * 0.07 + dur);
+    });
+  } catch (e) {}
+}
+
+function openSettings() {
+  document.getElementById('cfgSndBtn').textContent = soundOn ? '✅ Вкл' : '❌ Выкл';
+  const me = (state?.players || []).find(p => p.is_me);
+  const vipRow = document.getElementById('cfgVipRow');
+  if (me && me.has_vip) {
+    vipRow.style.display = 'flex';
+    document.getElementById('cfgVipBtn').textContent = me.is_vip ? '✅ Вкл' : '❌ Выкл';
+  } else {
+    vipRow.style.display = 'none';
+  }
+  document.getElementById('cfgModal').style.display = 'flex';
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('cfgSndBtn').textContent = soundOn ? '✅ Вкл' : '❌ Выкл';
+  if (soundOn) playTone(Array.of(600), 0.06);
+}
+
+async function toggleVipStyle() {
+  await sendAct({ action: 'toggle_vip' });
+  const me = (state?.players || []).find(p => p.is_me);
+  if (me) document.getElementById('cfgVipBtn').textContent = me.is_vip ? '✅ Вкл' : '❌ Выкл';
+}
+
+function openEmotePicker() {
+  playTone(Array.of(520), 0.05);
+  document.getElementById('emoteModal').style.display = 'flex';
+}
+
+async function sendEmote(code) {
+  document.getElementById('emoteModal').style.display = 'none';
+  await sendAct({ action: 'emote', emote: code });
+}
+
+function showEmotePop(emObj) {
+  const info = EMOTES_MAP[emObj.code];
+  if (!info) return;
+  playTone(info.freqs, 0.14, info.type, 0.09);
+  const st = document.getElementById('emoteStage');
+  st.innerHTML = `<div class="emote-pop"><div style="font-size:44px;line-height:1.1">${info.icon}</div><div style="font-weight:900;font-size:13px;color:var(--gold);margin-top:4px">${emObj.name}</div><div style="font-size:11px;color:#cbd5e1">${info.label}</div></div>`;
+}
+function launchConfetti() {
+  const c = document.getElementById('confettiCanvas');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const cols = ['#ff5252', '#3b82f6', '#22c55e', '#facc15', '#a855f7', '#fff'];
+  const pieces = Array.from({ length: 95 }, () => ({
+    x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.5,
+    w: 7 + Math.random() * 6, h: 10 + Math.random() * 8,
+    col: cols[Math.floor(Math.random() * cols.length)],
+    vy: 2.5 + Math.random() * 3.5, vx: (Math.random() - 0.5) * 3,
+    rot: Math.random() * 360, vr: (Math.random() - 0.5) * 8
+  }));
+  let frame = 0;
+  function step() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (++frame < 160) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  }
+  step();
+}
+
+function cardInnerHtml(val) {
+  const sym = VAL_MAP[val] || val;
+  return `<span class="c-mini tl">${sym}</span><span class="c-num">${sym}</span><span class="c-mini br">${sym}</span>`;
+}
+
+function showToast(m) {
+  const el = document.getElementById('toast');
+  el.textContent = m; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+async function sendAct(payload) {
+  playTone([480], 0.05, 'triangle', 0.06);
+  try {
+    const r = await fetch(`${apiBase}/api/uno/action?${authQ}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'X-Pinggy-No-Screen': 'true' },
+      body: JSON.stringify(Object.assign({ tid }, payload))
+    });
+    const d = await r.json();
+    if (!r.ok) { showToast(d.error || 'Ошибка'); playTone([220, 180], 0.12, 'sawtooth', 0.06); return; }
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    render(d);
+  } catch (e) { showToast('Нет связи с сервером'); }
+}
+
+function clearSelection() {
+  selectedOrder = [];
+  playTone([340], 0.05);
+  if (state) render(state);
+}
+
+function onCardClick(idx) {
+  if (!state || !state.is_my_turn) return;
+  const card = state.my_hand[idx];
+
+  if (selectedOrder.length > 0) {
+    const leadCard = state.my_hand[selectedOrder.at(0)];
+    if (card.val !== leadCard.val) {
+      showToast('Выберите карты той же цифры/символа или нажмите ✖');
+      playTone([240], 0.08);
+      return;
+    }
+    const pos = selectedOrder.indexOf(idx);
+    if (pos === 0) { clearSelection(); return; }
+    if (pos > 0) selectedOrder.splice(pos, 1);
+    else selectedOrder.push(idx);
+    playTone([560 + selectedOrder.length * 60], 0.06);
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    render(state);
+    return;
+  }
+
+  if (!state.playable.includes(idx)) {
+    playTone([220], 0.06);
+    return;
+  }
+
+  const sameCount = state.my_hand.filter(c => c.val === card.val).length;
+  if (sameCount > 1) {
+    selectedOrder = [idx];
+    playTone([580], 0.06);
+    showToast('Выберите ещё такие же карты или нажмите ✅ Положить');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    render(state);
+    return;
+  }
+
+  proceedPlay([idx], idx);
+}
+
+function submitSelected() {
+  if (!state || !state.is_my_turn || selectedOrder.length === 0) return;
+  const chosen = [...selectedOrder];
+  const lead = chosen.at(0);
+  selectedOrder = [];
+  proceedPlay(chosen, lead);
+}
+
+function proceedPlay(indices, leadIdx) {
+  const lastCard = state.my_hand[indices.at(-1)];
+  if (lastCard.color === 'wild') {
+    pendingIndices = indices;
+    pendingLeadIdx = leadIdx;
+    document.getElementById('colorModal').style.display = 'flex';
+  } else {
+    sendAct({ action: 'play', card_idx: leadIdx, card_indices: indices });
+    pendingIndices = [];
+    pendingLeadIdx = -1;
+  }
+}
+
+function pickColor(color) {
+  document.getElementById('colorModal').style.display = 'none';
+  if (pendingIndices.length > 0) {
+    sendAct({ action: 'play', card_idx: pendingLeadIdx, card_indices: pendingIndices, color });
+    pendingIndices = [];
+    pendingLeadIdx = -1;
+  }
+}
+
+function onDraw() {
+  if (!state || !state.is_my_turn) return;
+  selectedOrder = [];
+  sendAct({ action: 'draw' });
+}
+function render(d) {
+  state = d;
+  document.getElementById('bal').textContent = d.balance;
+  document.getElementById('pot').textContent = d.pot;
+  document.getElementById('timer').textContent = d.status === 'playing' ? (d.time_left + 'с') : '—';
+
+  if (d.last_emote && d.last_emote.id && d.last_emote.id !== lastEmoteId) {
+    if (lastEmoteId !== 0) showEmotePop(d.last_emote);
+    lastEmoteId = d.last_emote.id;
+  }
+
+  document.getElementById('playersRow').innerHTML = (d.players || []).map(p => {
+    const firstChar = (p.name || '?').trim().charAt(0).toUpperCase();
+    const avaHtml = p.photo_url ? `<img src="${p.photo_url}" alt="">` : firstChar;
+    const vipTag = p.is_vip ? `<span class="vip-tag">VIP</span>` : '';
+    const meHint = p.is_me ? ` <span style="font-size:10px;color:#94a3b8">(Вы • 🎭)</span>` : '';
+    const clickAttr = p.is_me ? `onclick="openEmotePicker()"` : '';
+    return `<div class="p-chip ${p.is_me ? 'me' : ''} ${p.is_vip ? 'vip' : ''} ${p.is_turn ? 'turn' : ''} ${p.eliminated ? 'elim' : ''}" ${clickAttr}>
+      <div class="ava">${avaHtml}</div>
+      <div><div style="font-weight:800;line-height:1.2">${p.name}${vipTag}${meHint}</div></div>
+      <div class="cards-pill">🃏 ${p.eliminated ? '👁' : p.count}</div>
+    </div>`;
+  }).join('');
+
+  const resEl = document.getElementById('resArea');
+  if (d.status === 'closed') {
+    if (lastStatus !== 'closed') {
+      lastStatus = 'closed';
+      playTone(Array.of(320, 260), 0.18, 'sine', 0.08);
+      resEl.style.display = 'block';
+      resEl.innerHTML = `<div class="res-card res-lose"><div style="font-size:40px">🚪</div><div style="font-size:18px;font-weight:900;color:#ffa198;margin:8px 0">Стол закрыт</div><div style="font-size:13px;color:#cbd5e1">${d.closed_reason || 'Из-за нехватки игроков стол был закрыт'}</div></div>`;
+    }
+    document.getElementById('tableArea').style.display = 'none';
+    document.getElementById('handBox').style.display = 'none';
+    document.getElementById('specBanner').style.display = 'none';
+    return;
+  }
+
+  if (d.status === 'rematch' && d.rematch) {
+    lastStatus = 'rematch';
+    resEl.style.display = 'block';
+    const rm = d.rematch;
+    const secLeft = Math.ceil(rm.time_left || 0);
+    const circ = 2 * Math.PI * 32;
+    const offset = circ * (1 - Math.max(0, Math.min(10, rm.time_left || 0)) / 10);
+    const iReady = (rm.ready || Array.of()).includes(myUid);
+    const iDeclined = (rm.declined || Array.of()).includes(myUid);
+
+    const statusLines = (d.players || Array.of()).map(p => {
+      let stTag = '⏳ ждём...';
+      if ((rm.ready || Array.of()).includes(p.uid)) stTag = '✅ готов';
+      else if ((rm.declined || Array.of()).includes(p.uid)) stTag = '🚪 вышел';
+      return `<div style="display:flex;justify-content:space-between;padding:4px 8px;font-size:12px"><span>${p.name}</span><b>${stTag}</b></div>`;
+    }).join('');
+
+    let actionHtml = '';
+    if (iDeclined) {
+      actionHtml = `<div style="margin-top:12px;color:#ffa198;font-weight:800">Вы отказались от продолжения и покинули стол.</div>`;
+    } else if (iReady) {
+      actionHtml = `<div style="margin-top:12px;color:#56d364;font-weight:800">✅ Вы подтвердили участие! Ждём остальных...</div>`;
+    } else {
+      actionHtml = `<div class="rm-btns"><button class="rm-yes" onclick="sendAct({action:'rematch_join'})">✅ Продолжить</button><button class="rm-no" onclick="sendAct({action:'rematch_leave'})">🚪 Выйти</button></div>`;
+    }
+
+    resEl.innerHTML = `<div class="rm-card">
+      <div style="font-size:16px;font-weight:900;color:#93c5fd">🔄 Желаете ли вы продолжить?</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">Инициатор: <b>${rm.initiator_name}</b> • Ставка: <b>${d.bet} 🪙</b></div>
+      <div class="ring-wrap">
+        <svg class="ring-svg"><circle class="ring-bg" cx="39" cy="39" r="32"/><circle class="ring-fg" cx="39" cy="39" r="32" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg>
+        <div class="ring-txt">${secLeft}с</div>
+      </div>
+      <div style="background:rgba(0,0,0,.3);border-radius:12px;padding:6px 4px;margin-top:6px">${statusLines}</div>
+      ${actionHtml}
+    </div>`;
+    document.getElementById('tableArea').style.display = 'none';
+    document.getElementById('handBox').style.display = 'none';
+    document.getElementById('specBanner').style.display = 'none';
+    return;
+  }
+
+  if (d.status === 'finished') {
+    if (lastStatus !== 'finished') {
+      const iWon = Number(d.winner_uid) === myUid;
+      if (iWon) {
+        playTone(Array.of(523, 659, 784, 1046), 0.18, 'triangle', 0.11);
+        launchConfetti();
+      } else {
+        playTone(Array.of(392, 349, 311, 261), 0.22, 'sine', 0.09);
+      }
+      lastStatus = 'finished';
+      resEl.style.display = 'block';
+      resEl.innerHTML = iWon
+        ? `<div class="res-card res-win"><div style="font-size:38px">🏆</div><div style="font-size:20px;font-weight:900;color:#56d364;margin:6px 0">ВЫ ПОБЕДИЛИ!</div><div style="font-size:15px;font-weight:800">Ваш приз: <span style="color:var(--gold)">+${d.net_win} монет</span></div><div style="font-size:11px;color:var(--muted);margin-top:6px">Банк стола: ${d.pot} 🪙 • Комиссия казино (${d.fee_rate}%): -${d.fee_amount} 🪙</div><button class="next-btn" onclick="sendAct({action:'next_round'})">🔄 Следующая партия</button></div>`
+        : `<div class="res-card res-lose"><div style="font-size:38px">😔</div><div style="font-size:18px;font-weight:900;color:#ffa198;margin:6px 0">ВЫ ПРОИГРАЛИ</div><div style="font-size:13px;color:#cbd5e1">Повезёт в другой раз! Победитель: <b>${d.winner_name || 'соперник'}</b></div><button class="next-btn" onclick="sendAct({action:'next_round'})">🔄 Следующая партия</button></div>`;
+    }
+    document.getElementById('tableArea').style.display = 'none';
+    document.getElementById('handBox').style.display = 'none';
+    document.getElementById('specBanner').style.display = 'none';
+    return;
+  }
+
+  lastStatus = d.status;
+  resEl.style.display = 'none';
+  document.getElementById('tableArea').style.display = 'block';
+
+  if (d.is_spectator) {
+    document.getElementById('handBox').style.display = 'none';
+    document.getElementById('specBanner').style.display = 'block';
+  } else {
+    document.getElementById('handBox').style.display = 'block';
+    document.getElementById('specBanner').style.display = 'none';
+  }
+
+  document.documentElement.style.setProperty('--ring-col', RING_HEX[d.active_color] || '#3fb950');
+
+  const turnP = (d.players || []).find(p => p.is_turn);
+  const tLbl = document.getElementById('turnLabel');
+  tLbl.style.color = d.is_my_turn ? '#56d364' : '#f2cc60';
+  tLbl.textContent = d.is_my_turn
+    ? (d.draw_stack > 0 ? `🔥 ВАШ ХОД! Отбейтесь или возьмите +${d.draw_stack}` : '🟢 ВАШ ХОД!')
+    : `⏳ Ходит: ${turnP ? turnP.name : '...'}`;
+
+  const tail = d.discard_tail || (d.top_card ? [d.top_card] : []);
+  const top = d.top_card;
+  const newTopKey = top ? `${top.color}_${top.val}_${d.active_color}_${tail.length}` : '';
+  const isNewCard = newTopKey !== lastTopKey;
+  if (isNewCard && lastTopKey) playTone([320, 520], 0.07, 'triangle', 0.08);
+  lastTopKey = newTopKey;
+
+  const pileEl = document.getElementById('discardPile');
+  pileEl.innerHTML = tail.map((c, idx) => {
+    const isTop = idx === tail.length - 1;
+    const colClass = c.color === 'wild' ? (isTop ? d.active_color : 'wild') : c.color;
+    const ang = isTop ? 0 : PILE_ANGLES[idx % PILE_ANGLES.length];
+    const op = isTop ? 1 : (0.45 + idx * 0.12);
+    const slam = (isTop && isNewCard) ? 'card-slam' : '';
+    return `<div class="ucard c-${colClass} ${slam}" style="transform:rotate(${ang}deg);opacity:${op};z-index:${idx + 1}">${cardInnerHtml(c.val)}</div>`;
+  }).join('');
+
+  document.getElementById('colorLabel').textContent = COL_RU[d.active_color] || d.active_color;
+
+  const dBtn = document.getElementById('deckBtn');
+  dBtn.className = 'deck-btn' + (d.is_my_turn ? ' active' : '');
+  document.getElementById('drawLabel').textContent = d.draw_stack > 0 ? `Взять +${d.draw_stack}` : 'Взять +1';
+
+  const hand = d.my_hand || [];
+  if (!d.is_my_turn) selectedOrder = [];
+  selectedOrder = selectedOrder.filter(i => i >= 0 && i < hand.length);
+
+  const selBar = document.getElementById('selBar');
+  const activeVal = selectedOrder.length > 0 ? hand[selectedOrder.at(0)].val : null;
+  if (selectedOrder.length > 0 && d.is_my_turn) {
+    selBar.style.display = 'flex';
+    document.getElementById('selOkBtn').textContent = `✅ Положить выбранные (${selectedOrder.length} шт.)`;
+  } else {
+    selBar.style.display = 'none';
+  }
+
+  document.getElementById('handCnt').textContent = hand.length;
+  document.getElementById('handGrid').innerHTML = hand.map((c, i) => {
+    let cls = 'ucard c-' + c.color + ' hand-card';
+    if (selectedOrder.length > 0) {
+      if (selectedOrder.includes(i)) cls += ' selected';
+      else if (c.val === activeVal) cls += ' same-val';
+    } else if (d.playable.includes(i)) {
+      cls += ' playable';
+    }
+    return `<div class="${cls}" onclick="onCardClick(${i})">${cardInnerHtml(c.val)}</div>`;
+  }).join('');
+}
+
+async function poll() {
+  if (!apiBase || !tid) return;
+  try {
+    const r = await fetch(`${apiBase}/api/uno/state?${authQ}`, {
+      headers: { 'X-Pinggy-No-Screen': 'true' }
+    });
+    const d = await r.json();
+    if (r.ok) { failCnt = 0; render(d); }
+  } catch (e) {
+    failCnt++;
+    if (failCnt >= 4) showToast('Нестабильное соединение, переподключаемся...');
+  }
+}
+
+async function loopUnoPoll() {
+  await poll();
+  setTimeout(loopUnoPoll, 600);
+}
+loopUnoPoll();
+</script>
+</body>
+</html>
