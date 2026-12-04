@@ -171,11 +171,13 @@ const tid = q.get('tid') || '';
 
 (function() {
   const origFetch = window.fetch.bind(window);
-  async function pullFreshGateways() {
+    async function pullFreshGateways() {
     try {
-      const r = await origFetch(`gateways.json?t=${Date.now()}`, { cache: 'no-store' });
+      const ghUrl = ['https://' + 'api.' + 'github.com', 'repos', 'genrihub', 'WebApps', 'contents', 'gateways.json'].join('/');
+      const r = await origFetch(`${ghUrl}?ref=main&t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) {
-        const g = await r.json();
+        const meta = await r.json();
+        const g = meta.content ? JSON.parse(atob(meta.content.replace(/\s/g, ''))) : meta;
         if (g.api) apiBase = g.api.replace(/\/+$/, '');
         if (g.api2) apiBase2 = g.api2.replace(/\/+$/, '');
         return true;
@@ -183,6 +185,7 @@ const tid = q.get('tid') || '';
     } catch (e) {}
     return false;
   }
+
 
   window.fetch = async function(input, init) {
     const urlStr = typeof input === 'string' ? input : (input && input.url) || '';

@@ -215,11 +215,14 @@ let API = (qs.get('api') || '').replace(/\/$/, '');
 let API2 = (qs.get('api2') || '').replace(/\/$/, '');
 const UID = qs.get('uid') || '';
 const SIG = qs.get('sig') || '';
+
 async function refreshGatewaysFromGitHub() {
   try {
-    const r = await fetch(`gateways.json?t=${Date.now()}`, { cache: 'no-store' });
+    const ghUrl = ['https://' + 'api.' + 'github.com', 'repos', 'genrihub', 'WebApps', 'contents', 'gateways.json'].join('/');
+    const r = await fetch(`${ghUrl}?ref=main&t=${Date.now()}`, { cache: 'no-store' });
     if (r.ok) {
-      const g = await r.json();
+      const meta = await r.json();
+      const g = meta.content ? JSON.parse(atob(meta.content.replace(/\s/g, ''))) : meta;
       if (g.api) API = g.api.replace(/\/$/, '');
       if (g.api2) API2 = g.api2.replace(/\/$/, '');
       return true;
@@ -227,6 +230,7 @@ async function refreshGatewaysFromGitHub() {
   } catch (e) {}
   return false;
 }
+
 
 async function tryFetchGateway(baseUrl, path, opts) {
   if (!baseUrl) throw new Error('no_url');
