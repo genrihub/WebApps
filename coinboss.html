@@ -211,9 +211,39 @@ const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : 
 if (tg) { tg.ready(); tg.expand(); }
 
 const qs = new URLSearchParams(location.search);
-const API = (qs.get('api') || '').replace(/\/$/, '');
+let API = (qs.get('api') || '').replace(/\/$/, '');
+let API2 = (qs.get('api2') || '').replace(/\/$/, '');
 const UID = qs.get('uid') || '';
 const SIG = qs.get('sig') || '';
+async function refreshGatewaysFromGitHub() {
+  try {
+    const r = await fetch(`gateways.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (r.ok) {
+      const g = await r.json();
+      if (g.api) API = g.api.replace(/\/$/, '');
+      if (g.api2) API2 = g.api2.replace(/\/$/, '');
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+async function tryFetchGateway(baseUrl, path, opts) {
+  if (!baseUrl) throw new Error('no_url');
+  const sep = path.includes('?') ? '&' : '?';
+  const url = `${baseUrl}${path}${sep}uid=${encodeURIComponent(UID)}&sig=${encodeURIComponent(SIG)}`;
+  const ctrl = new AbortController();
+  const tmr = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctrl.signal });
+    const rawText = await res.text();
+    const data = JSON.parse(rawText);
+    return { res, data };
+  } finally {
+    clearTimeout(tmr);
+  }
+}
+
 
 let STATE = null;
 let curAsset = 'BKC';
@@ -239,8 +269,6 @@ function fmtP(p) {
 }
 
 async function apiReq(path, method = 'GET', body = null) {
-  const sep = path.includes('?') ? '&' : '?';
-  const url = `${API}${path}${sep}uid=${encodeURIComponent(UID)}&sig=${encodeURIComponent(SIG)}`;
   const opts = {
     method,
     headers: {
@@ -250,10 +278,32 @@ async function apiReq(path, method = 'GET', body = null) {
     }
   };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(url, opts);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
-  return data;
+
+  let candidates = [API, API2].filter(Boolean);
+  for (let i = 0; i < candidates.length; i++) {
+    try {
+      const { res, data } = await tryFetchGateway(candidates[i], path, opts);
+      if (i > 0) { API = candidates[i]; }
+      if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
+      return data;
+    } catch (e) {
+      if (e.message && !['no_url', 'Failed to fetch', 'The user aborted a request.'].includes(e.message) && !e.message.includes('JSON')) {
+        throw e;
+      }
+    }
+  }
+
+  if (await refreshGatewaysFromGitHub()) {
+    for (const base of [API, API2].filter(Boolean)) {
+      try {
+        const { res, data } = await tryFetchGateway(base, path, opts);
+        API = base;
+        if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
+        return data;
+      } catch (e) {}
+    }
+  }
+  throw new Error('Биржа обновляется. Подождите 3 секунды...');
 }
 
 function goPage(pg) {

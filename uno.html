@@ -165,8 +165,58 @@ body{margin:0;padding:10px;background:radial-gradient(ellipse at 50% 25%,#162442
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { tg.ready(); tg.expand(); }
 const q = new URLSearchParams(location.search);
-const apiBase = (q.get('api') || '').replace(/\/+$/, '');
+let apiBase = (q.get('api') || '').replace(/\/+$/, '');
+let apiBase2 = (q.get('api2') || '').replace(/\/+$/, '');
 const tid = q.get('tid') || '';
+
+(function() {
+  const origFetch = window.fetch.bind(window);
+  async function pullFreshGateways() {
+    try {
+      const r = await origFetch(`gateways.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) {
+        const g = await r.json();
+        if (g.api) apiBase = g.api.replace(/\/+$/, '');
+        if (g.api2) apiBase2 = g.api2.replace(/\/+$/, '');
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  window.fetch = async function(input, init) {
+    const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!urlStr.includes('/api/')) return origFetch(input, init);
+    const makeUrl = (base) => urlStr.replace(/^https?:\/\/[^/]+/, base);
+    const list = [apiBase, apiBase2].filter(Boolean);
+
+    for (let i = 0; i < list.length; i++) {
+      try {
+        const ctrl = new AbortController();
+        const tmr = setTimeout(() => ctrl.abort(), 3000);
+        const res = await origFetch(makeUrl(list[i]), { ...init, signal: ctrl.signal });
+        clearTimeout(tmr);
+        if ((res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
+          if (i > 0) apiBase = list[i];
+          return res;
+        }
+      } catch (e) {}
+    }
+
+    if (await pullFreshGateways()) {
+      for (const base of [apiBase, apiBase2].filter(Boolean)) {
+        try {
+          const res = await origFetch(makeUrl(base), init);
+          if ((res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
+            apiBase = base;
+            return res;
+          }
+        } catch (e) {}
+      }
+    }
+    return origFetch(input, init);
+  };
+})();
 const myUid = Number(q.get('uid') || 0);
 const authQ = `init_data=${encodeURIComponent(tg?.initData || '')}&uid=${encodeURIComponent(q.get('uid') || '')}&sig=${encodeURIComponent(q.get('sig') || '')}&tid=${encodeURIComponent(tid)}`;
 
