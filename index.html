@@ -463,15 +463,25 @@ function renderFrame(nowTs) {
 
   if (st === 'flying') {
     const dt = Math.min(0.6, (nowTs - lastSyncTs) / 1000);
-    const predMult = targetMult + dt * (0.18 + 0.12 * Math.sqrt(Math.max(0, targetMult - 1)));
-    displayMult += (predMult - displayMult) * 0.18;
+    const predMult = targetMult + dt * (0.34 + 0.14 * Math.sqrt(Math.max(0, targetMult)));
+    displayMult += (predMult - displayMult) * 0.22;
     CrashAudio.updateFlight(displayMult);
 
     const multEl = document.getElementById('multText');
     multEl.textContent = `x${displayMult.toFixed(2)}`;
+    multEl.style.color = displayMult >= 1.05 ? '#56d364' : '#f0b90b';
     if (state && state.my_bet && state.my_bet.status === 'playing') {
-      const potWin = Math.floor(state.my_bet.amount * displayMult);
-      document.getElementById('actionBtn').textContent = `💰 Забрать ${potWin} монет`;
+      const btn = document.getElementById('actionBtn');
+      if (displayMult < 1.05) {
+        btn.disabled = true;
+        btn.className = 'main-btn btn-disabled';
+        btn.textContent = `⏳ Разгон до x1.05...`;
+      } else {
+        const potWin = Math.floor(state.my_bet.amount * displayMult);
+        btn.disabled = false;
+        btn.className = 'main-btn btn-green';
+        btn.textContent = `💰 Забрать ${potWin} монет`;
+      }
     }
   } else {
     displayMult = targetMult;
@@ -483,7 +493,7 @@ function renderFrame(nowTs) {
     return;
   }
 
-  const progress = Math.min(1, Math.log(Math.max(1, displayMult)) / Math.log(12));
+  const progress = Math.min(1, Math.log(1 + Math.max(0, displayMult)) / Math.log(13));
   const endX = 36 + progress * (w - 86);
   const endY = h - 30 - Math.pow(progress, 1.32) * (h - 74);
 
@@ -573,11 +583,11 @@ function updateUI(data) {
   cdWrap.style.display = 'none';
 
   if (st === 'betting') {
-    multEl.textContent = 'x1.00';
+    multEl.textContent = 'x0.00';
     multEl.style.color = '#f0f6fc'; phaseEl.textContent = '⏳ Ожидание ставок'; phaseEl.style.color = 'var(--gold)';
     betCtrls.style.display = 'block'; btn.disabled = false; btn.className = 'main-btn btn-blue'; btn.textContent = '🚀 Поставить ставку';
   } else if (st === 'countdown') {
-    multEl.textContent = 'x1.00';
+    multEl.textContent = 'x0.00';
     multEl.style.color = 'var(--gold)'; phaseEl.textContent = `🔥 Взлёт через ${Number(data.countdown_left).toFixed(1)} сек.`; phaseEl.style.color = 'var(--gold)';
     cdWrap.style.display = 'block'; cdFill.style.width = `${Math.min(100, (data.countdown_left / 10) * 100)}%`;
     if (!my) {
@@ -586,10 +596,16 @@ function updateUI(data) {
       betCtrls.style.display = 'none'; btn.disabled = false; btn.className = 'main-btn btn-red'; btn.textContent = `↩️ Отменить ставку (${my.amount} монет)`;
     }
   } else if (st === 'flying') {
-    betCtrls.style.display = 'none'; multEl.style.color = '#56d364'; phaseEl.textContent = '🚀 Кролик на ракете!'; phaseEl.style.color = '#56d364';
+    betCtrls.style.display = 'none';
+    multEl.style.color = displayMult >= 1.05 ? '#56d364' : '#f0b90b';
+    phaseEl.textContent = '🚀 Кролик на ракете!'; phaseEl.style.color = '#56d364';
     if (my && my.status === 'playing') {
-      const potWin = Math.floor(my.amount * displayMult);
-      btn.disabled = false; btn.className = 'main-btn btn-green'; btn.textContent = `💰 Забрать ${potWin} монет`;
+      if (displayMult < 1.05) {
+        btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = '⏳ Разгон до x1.05...';
+      } else {
+        const potWin = Math.floor(my.amount * displayMult);
+        btn.disabled = false; btn.className = 'main-btn btn-green'; btn.textContent = `💰 Забрать ${potWin} монет`;
+      }
     } else if (my && my.status === 'won') {
       btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = `✅ Вы забрали +${my.win} монет (x${my.cashout_mult})`;
     } else {
