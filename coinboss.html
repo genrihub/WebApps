@@ -58,6 +58,30 @@
   .nav-item.active { color: var(--gold); }
   .nav-ico { font-size: 18px; display: block; margin-bottom: 2px; }
   .toast { position: fixed; top: 64px; left: 16px; right: 16px; background: #1e2636; border: 1px solid var(--gold); color: #fff; padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; z-index: 50; display: none; text-align: center; }
+
+  .bybit-pos { background: #161b26; border: 1px solid #283144; border-radius: 13px; padding: 13px; margin-bottom: 10px; }
+  .pos-badge { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 5px; letter-spacing: 0.4px; }
+  .pos-long { background: rgba(14,203,129,0.16); color: var(--green); }
+  .pos-short { background: rgba(246,70,93,0.16); color: var(--red); }
+  .pos-lev { background: #232b3b; color: #b7c0ce; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 5px; }
+  .pnl-hero { display: flex; justify-content: space-between; align-items: flex-end; margin: 11px 0; padding-bottom: 10px; border-bottom: 1px solid #222a3a; }
+  .pnl-val { font-size: 20px; font-weight: 900; letter-spacing: 0.2px; }
+  .pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 11px; }
+  .pos-cell-lbl { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .pos-cell-val { font-size: 12.5px; font-weight: 700; color: var(--text); }
+
+  .tpsl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+  .tpsl-locked { position: relative; opacity: 0.55; }
+  .vip-lock-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(240,185,11,0.1); border: 1px dashed rgba(240,185,11,0.45); border-radius: 9px; padding: 7px 10px; margin: 6px 0; font-size: 11.5px; color: var(--gold); font-weight: 700; }
+  .pref-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .pref-row:last-child { border-bottom: none; }
+  .sw { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw-sl { position: absolute; cursor: pointer; inset: 0; background: #2a3346; border-radius: 24px; transition: 0.2s; }
+  .sw-sl:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .sw input:checked + .sw-sl { background: var(--green); }
+  .sw input:checked + .sw-sl:before { transform: translateX(20px); }
+
 </style>
 </head>
 <body>
@@ -179,6 +203,16 @@
       </div>
       <div class="muted" id="futHint">Мин. маржа: 20 🪙 (объём ≥ 100 🪙) • Ликвидация при -99%</div>
       <input class="inp" id="futInput" type="number" placeholder="Маржа в монетах">
+
+      <div id="vipLockNote" class="vip-lock-bar" style="display:none">
+        <span>🔒 Take Profit / Stop Loss</span>
+        <span>Доступно только VIP</span>
+      </div>
+      <div class="tpsl-box" id="tpslWrap">
+        <input class="inp" id="tpInput" type="number" step="any" placeholder="🎯 Take Profit (цена)" style="margin:0;font-size:13px;padding:9px 10px">
+        <input class="inp" id="slInput" type="number" step="any" placeholder="🛑 Stop Loss (цена)" style="margin:0;font-size:13px;padding:9px 10px">
+      </div>
+
       <button class="btn btn-green" id="futExecBtn" onclick="execFuture()">🚀 Открыть LONG x5</button>
     </div>
   </div>
@@ -202,18 +236,68 @@
   </div>
 </div>
 
-<div class="nav">
+<!-- 5. ПРОФИЛЬ -->
+<div class="page" id="pg-profile">
+  <div class="card" style="background:linear-gradient(145deg,#181f2e 0%,#121620 100%);border-color:#2e384d">
+    <div class="row-between">
+      <div>
+        <div style="font-size:18px;font-weight:800" id="profName">Игрок</div>
+        <div class="muted" style="margin-top:3px">Telegram ID: <code id="profId" style="color:#eaecef">—</code></div>
+      </div>
+      <div id="profStatusBadge" style="padding:6px 11px;border-radius:9px;font-size:12px;font-weight:800">
+        👤 Обычный
+      </div>
+    </div>
+    <div class="muted" style="margin-top:10px;line-height:1.4" id="profDesc">
+      Оформите <b>VIP-подписку</b> в боте (<code>/donate</code>), чтобы снизить комиссию в 10 раз (0.05%) и разблокировать <b>Take Profit / Stop Loss</b> на фьючерсах!
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:4px">🔔 Уведомления биржи в ЛС</div>
+    <div class="muted" style="margin-bottom:8px">Настройте, о каких событиях CoinBoss будет присылать сообщения в Telegram:</div>
+
+    <div class="pref-row">
+      <div>
+        <div style="font-weight:700;font-size:14px">🎯 Срабатывание Take Profit</div>
+        <div class="muted">Закрытие сделки в прибыль по заданной цели</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="sw-tp" onchange="savePrefs()"><span class="sw-sl"></span></label>
+    </div>
+
+    <div class="pref-row">
+      <div>
+        <div style="font-weight:700;font-size:14px">🛑 Срабатывание Stop Loss</div>
+        <div class="muted">Автоматическая защита от лишних убытков</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="sw-sl" onchange="savePrefs()"><span class="sw-sl"></span></label>
+    </div>
+
+    <div class="pref-row">
+      <div>
+        <div style="font-weight:700;font-size:14px">💥 Ликвидация позиции</div>
+        <div class="muted">Уведомление при падении маржи до -99%</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="sw-liq" onchange="savePrefs()"><span class="sw-sl"></span></label>
+    </div>
+  </div>
+</div>
+
+<div class="nav" style="grid-template-columns: repeat(5, 1fr)">
   <div class="nav-item active" id="nv-home" onclick="goPage('home')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>Главная
   </div>
   <div class="nav-item" id="nv-markets" onclick="goPage('markets')">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><path d="M4 19h16M7 15v-5m5 5V6m5 9v-3"/></svg>Все активы
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><path d="M4 19h16M7 15v-5m5 5V6m5 9v-3"/></svg>Активы
   </div>
   <div class="nav-item" id="nv-trade" onclick="goPage('trade')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Торговля
   </div>
   <div class="nav-item" id="nv-assets" onclick="goPage('assets')">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2"/></svg>Мои активы
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2"/></svg>Портфель
+  </div>
+  <div class="nav-item" id="nv-profile" onclick="goPage('profile')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 3px"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-4 14.2-4 16 0"/></svg>Профиль
   </div>
 </div>
 <script>
@@ -262,16 +346,44 @@ async function tryFetchGateway(baseUrl, path, opts) {
 let STATE = null;
 let curAsset = 'BTC';
 
+const KC_ICO = `<svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2.5px;margin-left:2px;flex-shrink:0"><defs><linearGradient id="kcG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe680"/><stop offset="55%" stop-color="#f0b90b"/><stop offset="100%" stop-color="#b88200"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#kcG)" stroke="#fff3b0" stroke-width="1.2"/><path d="M8.5 7v10M15.5 7l-5 5 5.5 5" stroke="#181204" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+
+const COIN_THEMES = {
+  BTC:  { bg: '#f7931a', fg: '#fff', sym: '₿' },
+  ETH:  { bg: '#627eea', fg: '#fff', sym: 'Ξ' },
+  BNB:  { bg: '#f3ba2f', fg: '#141414', sym: '❖' },
+  SOL:  { bg: 'linear-gradient(135deg,#9945ff,#14f195)', fg: '#fff', sym: '≡' },
+  XRP:  { bg: '#23292f', fg: '#fff', sym: '✕' },
+  TON:  { bg: '#0098ea', fg: '#fff', sym: '💎' },
+  DOGE: { bg: '#c2a633', fg: '#fff', sym: 'Ð' },
+  ADA:  { bg: '#0033ad', fg: '#fff', sym: '₳' },
+  TRX:  { bg: '#ef0027', fg: '#fff', sym: '▽' },
+  AVAX: { bg: '#e84142', fg: '#fff', sym: '▲' },
+  LINK: { bg: '#2a5ada', fg: '#fff', sym: '⬡' },
+  DOT:  { bg: '#e6007a', fg: '#fff', sym: '●' },
+  NEAR: { bg: '#111111', fg: '#00ec97', sym: 'N' },
+  SUI:  { bg: '#4da2ff', fg: '#fff', sym: '💧' },
+  APT:  { bg: '#1c2430', fg: '#fff', sym: 'A' },
+  LTC:  { bg: '#345d9d', fg: '#fff', sym: 'Ł' },
+  BCH:  { bg: '#8dc351', fg: '#fff', sym: '₿' },
+  UNI:  { bg: '#ff007a', fg: '#fff', sym: '🦄' },
+  ATOM: { bg: '#2e3148', fg: '#fff', sym: '⚛' },
+  ARB:  { bg: '#28a0f0', fg: '#fff', sym: 'A' },
+  OP:   { bg: '#ff0420', fg: '#fff', sym: 'OP' },
+  PEPE: { bg: '#3d9941', fg: '#fff', sym: '🐸' },
+  SHIB: { bg: '#ffa409', fg: '#141414', sym: '🐕' },
+  FLOKI:{ bg: '#f58220', fg: '#fff', sym: '🐺' },
+  NOT:  { bg: '#181c24', fg: '#fff', sym: '▽' },
+  HMSTR:{ bg: '#2b1f0e', fg: '#f0b90b', sym: '🐹' },
+};
+
 function coinImgHtml(a, lg = false) {
-  const cls = lg ? 'coin-ico-lg' : 'coin-ico';
-  const codeLow = (a.code || '').toLowerCase();
-  const short = (a.code || '?').slice(0, 4);
-  if (codeLow === 'hmstr') {
-    return `<span class="${cls}" style="display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:#241c11;border:1px solid #f0b90b">🐹</span>`;
-  }
-  const cdnUrl = 'https://' + 'cdn.' + ['jsdelivr.net', 'gh', 'spothq', 'cryptocurrency-icons@master', '128', 'color', `${codeLow}.png`].join('/');
-  const fallbackUrl = 'https://' + 'assets.' + ['coincap.io', 'assets', 'icons', `${codeLow}@2x.png`].join('/');
-  return `<img class="${cls}" src="${cdnUrl}" alt="${a.code}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fallbackUrl}';}else{this.outerHTML='<span class=\\'coin-fallback\\'>${short}</span>';}">`;
+  const sz = lg ? 36 : 32;
+  const fz = lg ? 17 : 15;
+  const code = (a.code || '?').toUpperCase();
+  const th = COIN_THEMES[code] || { bg: 'linear-gradient(135deg,#f0b90b,#b8860b)', fg: '#0b0e14', sym: code.slice(0, 3) };
+  const isEmoji = th.sym.length > 1 && !/^[A-Z0-9]+$/.test(th.sym);
+  return `<span style="width:${sz}px;height:${sz}px;border-radius:50%;background:${th.bg};color:${th.fg};display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:${isEmoji ? fz + 2 : fz}px;flex-shrink:0;border:1px solid rgba(255,255,255,0.16);box-shadow:0 2px 6px rgba(0,0,0,0.35)">${th.sym}</span>`;
 }
 let curTf = '5m';
 let curMode = 'spot';
@@ -353,11 +465,34 @@ function setSort(m) {
   renderMarkets();
 }
 
+let chartOffset = 0;
+
 function setTf(tf) {
   curTf = tf;
+  chartOffset = 0;
   ['5m', '1h', '1d'].forEach(k => document.getElementById('tf-' + k).classList.toggle('active', k === tf));
   drawChart();
 }
+
+(function initChartPan() {
+  const cv = document.getElementById('chartCanvas');
+  let dragging = false, startX = 0, startOff = 0;
+  const onDown = (x) => { dragging = true; startX = x; startOff = chartOffset; };
+  const onMove = (x) => {
+    if (!dragging) return;
+    const dx = x - startX;
+    const step = Math.round(dx / 12);
+    chartOffset = Math.max(0, startOff + step);
+    drawChart();
+  };
+  const onUp = () => { dragging = false; };
+  cv.addEventListener('touchstart', e => { if (e.touches[0]) onDown(e.touches[0].clientX); }, { passive: true });
+  cv.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX); }, { passive: true });
+  cv.addEventListener('touchend', onUp);
+  cv.addEventListener('mousedown', e => onDown(e.clientX));
+  window.addEventListener('mousemove', e => onMove(e.clientX));
+  window.addEventListener('mouseup', onUp);
+})();
 
 function setMode(m) {
   curMode = m;
@@ -395,19 +530,19 @@ function getAssetObj(code) {
 function renderAll() {
   if (!STATE) return;
   if (!getAssetObj(curAsset) && STATE.assets.length) curAsset = STATE.assets[0].code;
-  document.getElementById('topBal').textContent = `${STATE.balance} krolcoin`;
+  document.getElementById('topBal').innerHTML = `${STATE.balance} ${KC_ICO}`;
   document.getElementById('updTime').textContent = `Обновлено: ${STATE.updated_at}`;
 
   const pf = STATE.portfolio;
   const totalEq = STATE.balance + pf.spot_val + pf.fut_margin + pf.fut_pnl;
-  document.getElementById('homeTotalEq').textContent = `${totalEq} krolcoin`;
+  document.getElementById('homeTotalEq').innerHTML = `${totalEq} ${KC_ICO}`;
 
   const spEl = document.getElementById('homeSpotPnl');
-  spEl.textContent = `${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} krolcoin (${pf.spot_pnl_pct.toFixed(2)}%)`;
+  spEl.innerHTML = `${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} ${KC_ICO} (${pf.spot_pnl_pct.toFixed(2)}%)`;
   spEl.className = pf.spot_pnl >= 0 ? 'green' : 'red';
 
   const fuEl = document.getElementById('homeFutPnl');
-  fuEl.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} krolcoin (${pf.fut_pnl_pct.toFixed(2)}%)`;
+  fuEl.innerHTML = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} ${KC_ICO} (${pf.fut_pnl_pct.toFixed(2)}%)`;
   fuEl.className = pf.fut_pnl >= 0 ? 'green' : 'red';
 
   const topList = STATE.assets.slice(0, 7);
@@ -430,6 +565,7 @@ function renderAll() {
   renderTradeHeader();
   renderOrderBoxes();
   renderPortfolio();
+  renderProfile();
   drawChart();
 }
 
@@ -485,16 +621,16 @@ function renderOrderBoxes() {
   const myVal = holding ? holding.val : 0;
 
   if (spotSide === 'BUY') {
-    document.getElementById('spotHint').textContent = `Доступно: ${STATE.balance} krolcoin (мин. 100 krolcoin)`;
+    document.getElementById('spotHint').innerHTML = `Доступно: ${STATE.balance} ${KC_ICO} (мин. 100 ${KC_ICO})`;
     document.getElementById('spotInput').placeholder = 'Сумма в krolcoin (от 100)';
     document.getElementById('spotQuickBtns').innerHTML = [100, 500, 1000, 5000].map(v =>
-      `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} krolcoin</div>`
+      `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} ${KC_ICO}</div>`
     ).join('');
     const btn = document.getElementById('spotExecBtn');
     btn.className = 'btn btn-green';
     btn.textContent = `🟢 Купить ${kTick}`;
   } else {
-    document.getElementById('spotHint').textContent = `В наличии: ${myQty} ${kTick} (~${myVal} krolcoin)`;
+    document.getElementById('spotHint').innerHTML = `В наличии: ${myQty} ${kTick} (~${myVal} ${KC_ICO})`;
     document.getElementById('spotInput').placeholder = `Количество ${kTick} (напр. 0.005)`;
     document.getElementById('spotQuickBtns').innerHTML = holding
       ? `<div class="pill" onclick="execSpot(true)">Продать ВСЁ (${myQty} ${kTick})</div>`
@@ -505,17 +641,29 @@ function renderOrderBoxes() {
   }
 
   const minM = Math.max(5, Math.ceil(100 / futLev));
-  document.getElementById('futHint').textContent = `Мин. маржа для x${futLev}: ${minM} krolcoin (объём ≥ 100) • Ликв. при -99%`;
+  document.getElementById('futHint').innerHTML = `Мин. маржа для x${futLev}: ${minM} ${KC_ICO} (объём ≥ 100 ${KC_ICO}) • Ликв. при -99%`;
   const fBtn = document.getElementById('futExecBtn');
   fBtn.className = futSide === 'LONG' ? 'btn btn-green' : 'btn btn-red';
   fBtn.textContent = `🚀 Открыть ${futSide} x${futLev} (${curAsset}/krolcoin)`;
+  const isVip = Boolean(STATE.is_vip);
+  const tpIn = document.getElementById('tpInput');
+  const slIn = document.getElementById('slInput');
+  const wrap = document.getElementById('tpslWrap');
+  const lockBar = document.getElementById('vipLockNote');
+  if (tpIn && slIn) {
+    tpIn.disabled = !isVip;
+    slIn.disabled = !isVip;
+    wrap.classList.toggle('tpsl-locked', !isVip);
+    lockBar.style.display = isVip ? 'none' : 'flex';
+  }
+
 }
 
 function renderPortfolio() {
   if (!STATE) return;
   const pf = STATE.portfolio;
   const spSum = document.getElementById('pfSpotSummary');
-  spSum.textContent = `${pf.spot_val} krolcoin (${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} krolcoin)`;
+  spSum.innerHTML = `${pf.spot_val} ${KC_ICO} (${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} ${KC_ICO})`;
   spSum.className = pf.spot_pnl >= 0 ? 'green' : 'red';
 
   document.getElementById('pfSpotList').innerHTML = pf.spot_items.length
@@ -526,40 +674,99 @@ function renderPortfolio() {
       <div class="asset-row" onclick="openTrade('${it.asset}','spot')">
         <div class="asset-left">
           ${coinImgHtml(aObj)}
-          <div><b>${kTick}</b>: <code>${it.qty_str}</code><div class="muted">Ср. вход: ${fmtP(it.avg_entry)} krolcoin</div></div>
+          <div><b>${kTick}</b>: <code>${it.qty_str}</code><div class="muted">Ср. вход: ${fmtP(it.avg_entry)}</div></div>
         </div>
-        <div style="text-align:right"><b>${it.val} krolcoin</b><div class="${it.pnl >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${it.pnl >= 0 ? '+' : ''}${it.pnl} krolcoin (${it.pnl_pct.toFixed(2)}%)</div></div>
+        <div style="text-align:right"><b>${it.val} ${KC_ICO}</b><div class="${it.pnl >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${it.pnl >= 0 ? '+' : ''}${it.pnl} ${KC_ICO} (${it.pnl_pct.toFixed(2)}%)</div></div>
       </div>`;
     }).join('')
     : '<div class="muted">Портфель пуст. Купите krolBTC или krolHMSTR на споте!</div>';
 
   const fuSum = document.getElementById('pfFutSummary');
-  fuSum.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} 🪙 (${pf.fut_pnl_pct.toFixed(2)}%)`;
+  fuSum.innerHTML = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} ${KC_ICO} (${pf.fut_pnl_pct.toFixed(2)}%)`;
   fuSum.className = pf.fut_pnl >= 0 ? 'green' : 'red';
 
   document.getElementById('pfFutList').innerHTML = pf.futures.length
-    ? pf.futures.map(f => `
-      <div class="card" style="background:var(--card2);margin-bottom:8px">
+    ? pf.futures.map(f => {
+      const aObj = getAssetObj(f.asset) || { code: f.asset, price: f.entry_price };
+      const markP = f.cur_price || aObj.price || f.entry_price;
+      const isUp = f.pnl_coins >= 0;
+      const isLong = f.side === 'LONG';
+      const vol = f.margin * f.leverage;
+      return `
+      <div class="bybit-pos">
         <div class="row-between">
-          <b>${f.side === 'LONG' ? '🟢 LONG' : '🔴 SHORT'} ${f.asset} x${f.leverage}</b>
-          <b class="${f.pnl_coins >= 0 ? 'green' : 'red'}">${f.pnl_coins >= 0 ? '+' : ''}${f.pnl_coins} 🪙 (${f.pnl_pct.toFixed(2)}%)</b>
+          <div style="display:flex;align-items:center;gap:7px">
+            ${coinImgHtml(aObj)}
+            <b style="font-size:15px">${f.asset}/krolcoin</b>
+            <span class="pos-badge ${isLong ? 'pos-long' : 'pos-short'}">${isLong ? 'Лонг' : 'Шорт'}</span>
+            <span class="pos-lev">Изол. ${f.leverage}x</span>
+          </div>
+          <span class="muted" style="font-size:11px">#${f.id}</span>
         </div>
-        <div class="muted" style="margin:6px 0">Маржа: ${f.margin} 🪙 • Вход: ${fmtP(f.entry_price)} • Ликв: ${fmtP(f.liq_price)}</div>
-        <button class="btn btn-dark" style="padding:8px" onclick="closeFuture(${f.id})">💰 Закрыть позицию</button>
-      </div>
-    `).join('')
+
+        <div class="pnl-hero">
+          <div>
+            <div class="pos-cell-lbl">Нереализованный PnL</div>
+            <div class="pnl-val ${isUp ? 'green' : 'red'}">${isUp ? '+' : ''}${f.pnl_coins} ${KC_ICO}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="pos-cell-lbl">ROI (Доходность)</div>
+            <div class="pnl-val ${isUp ? 'green' : 'red'}" style="font-size:18px">${isUp ? '+' : ''}${f.pnl_pct.toFixed(2)}%</div>
+          </div>
+        </div>
+
+        <div class="pos-grid">
+          <div>
+            <div class="pos-cell-lbl">Маржа / Объём</div>
+            <div class="pos-cell-val">${f.margin} / ${vol}</div>
+          </div>
+          <div>
+            <div class="pos-cell-lbl">Цена входа</div>
+            <div class="pos-cell-val">${fmtP(f.entry_price)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="pos-cell-lbl">Маркировка</div>
+            <div class="pos-cell-val">${fmtP(markP)}</div>
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom:6px;font-size:12px">
+          <span class="muted">Ориент. цена ликвидации</span>
+          <b style="color:#ff9f43">${fmtP(f.liq_price)}</b>
+        </div>
+        <div class="row-between" style="margin-bottom:10px;font-size:12px">
+          <span class="muted">TP / SL</span>
+          <b><span class="green">${f.tp_price ? fmtP(f.tp_price) : '—'}</span> / <span class="red">${f.sl_price ? fmtP(f.sl_price) : '—'}</span></b>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          ${STATE.is_vip
+            ? `<button class="btn btn-dark" style="padding:9px;font-size:12.5px;border-color:rgba(240,185,11,0.45);color:var(--gold)" onclick="editPositionTpSl(${f.id}, ${f.tp_price || 0}, ${f.sl_price || 0})">🎯 TP / SL</button>`
+            : `<button class="btn btn-dark" style="padding:9px;font-size:12.5px;opacity:0.45;cursor:not-allowed" onclick="toast('🔒 Take Profit и Stop Loss доступны только для VIP!')">🔒 TP / SL (VIP)</button>`
+          }
+          <button class="btn btn-dark" style="padding:9px;font-size:12.5px;background:#222938" onclick="closeFuture(${f.id})">Закрыть</button>
+        </div>
+      </div>`;
+    }).join('')
     : '<div class="muted">Нет открытых фьючерсных сделок.</div>';
 }
 
 function drawChart() {
   const a = getAssetObj(curAsset);
   if (!a) return;
-  const candles = a.candles[curTf] || [];
+  const allCandles = a.candles[curTf] || [];
   const cv = document.getElementById('chartCanvas');
   const ctx = cv.getContext('2d');
   const W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
-  if (!candles.length) return;
+  if (!allCandles.length) return;
+
+  const winSize = 38;
+  const maxOff = Math.max(0, allCandles.length - winSize);
+  if (chartOffset > maxOff) chartOffset = maxOff;
+  const endIdx = allCandles.length - chartOffset;
+  const startIdx = Math.max(0, endIdx - winSize);
+  const candles = allCandles.slice(startIdx, endIdx);
 
   const padL = 14, padR = 78, padT = 18, padB = 18;
   const gW = W - padL - padR, gH = H - padT - padB;
@@ -608,13 +815,71 @@ async function execSpot(sellAll = false) {
   } catch (e) { toast('❌ ' + e.message); }
 }
 
+function renderProfile() {
+  if (!STATE || !STATE.profile) return;
+  const p = STATE.profile;
+  document.getElementById('profName').textContent = p.name || `Игрок ${p.id}`;
+  document.getElementById('profId').textContent = p.id;
+  const badge = document.getElementById('profStatusBadge');
+  const desc = document.getElementById('profDesc');
+  if (p.is_vip) {
+    badge.textContent = '💎 VIP Статус';
+    badge.style.background = 'rgba(240,185,11,0.18)';
+    badge.style.color = '#f0b90b';
+    badge.style.border = '1px solid rgba(240,185,11,0.45)';
+    desc.innerHTML = 'Для вас активирована <b>льготная комиссия 0.05%</b> и полный доступ к <b>Take Profit / Stop Loss</b> на фьючерсах.';
+  } else {
+    badge.textContent = '👤 Обычный пользователь';
+    badge.style.background = '#222938';
+    badge.style.color = '#848e9c';
+    badge.style.border = '1px solid #2e384d';
+  }
+  if (p.prefs) {
+    document.getElementById('sw-tp').checked = Boolean(p.prefs.notify_tp);
+    document.getElementById('sw-sl').checked = Boolean(p.prefs.notify_sl);
+    document.getElementById('sw-liq').checked = Boolean(p.prefs.notify_liq);
+  }
+}
+
+async function savePrefs() {
+  try {
+    await apiReq('/api/exchange/prefs', 'POST', {
+      notify_tp: document.getElementById('sw-tp').checked,
+      notify_sl: document.getElementById('sw-sl').checked,
+      notify_liq: document.getElementById('sw-liq').checked,
+    });
+    toast('✅ Настройки уведомлений сохранены');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
+async function editPositionTpSl(id, curTp, curSl) {
+  const tpStr = prompt('Введите цену Take Profit (0 — убрать):', curTp ? String(curTp) : '');
+  if (tpStr === null) return;
+  const slStr = prompt('Введите цену Stop Loss (0 — убрать):', curSl ? String(curSl) : '');
+  if (slStr === null) return;
+  try {
+    const r = await apiReq('/api/exchange/future/tpsl', 'POST', {
+      id,
+      tp_price: parseFloat(tpStr) || 0,
+      sl_price: parseFloat(slStr) || 0,
+    });
+    toast('🎯 ' + r.msg);
+    await loadState();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
 async function execFuture() {
   try {
     const margin = Math.floor(parseFloat(document.getElementById('futInput').value) || 0);
+    const tpVal = STATE && STATE.is_vip ? (parseFloat(document.getElementById('tpInput').value) || 0) : 0;
+    const slVal = STATE && STATE.is_vip ? (parseFloat(document.getElementById('slInput').value) || 0) : 0;
     const r = await apiReq('/api/exchange/future/open', 'POST', {
-      asset: curAsset, side: futSide, leverage: futLev, margin
+      asset: curAsset, side: futSide, leverage: futLev, margin,
+      tp_price: tpVal, sl_price: slVal
     });
     document.getElementById('futInput').value = '';
+    if (document.getElementById('tpInput')) document.getElementById('tpInput').value = '';
+    if (document.getElementById('slInput')) document.getElementById('slInput').value = '';
     toast('⚡ ' + r.msg);
     await loadState();
     goPage('assets');
