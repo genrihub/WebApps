@@ -45,6 +45,11 @@
   .pill.long.active { background: var(--green); color: #0b0e14; border-color: var(--green); }
   .pill.short.active { background: var(--red); color: #fff; border-color: var(--red); }
   .asset-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; background: var(--card2); border-radius: 11px; margin-bottom: 8px; cursor: pointer; }
+  .asset-left { display: flex; align-items: center; gap: 10px; }
+  .coin-ico { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #222938; flex-shrink: 0; border: 1px solid var(--border); }
+  .coin-ico-lg { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #222938; flex-shrink: 0; border: 1px solid var(--border); }
+  .coin-fallback { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#f0b90b,#b8860b); color: #0b0e14; font-weight: 900; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .krol-tag { font-size: 11px; color: var(--gold); font-weight: 700; opacity: 0.9; }
   canvas { width: 100%; height: 220px; background: #0e121a; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 8px 0; }
   .inp { width: 100%; background: #0e121a; border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; color: var(--text); font-size: 15px; font-weight: 700; margin: 8px 0; outline: none; }
   .inp:focus { border-color: var(--gold); }
@@ -89,26 +94,28 @@
         <div><span class="muted">Фьючерсы PnL:</span> <b id="homeFutPnl">0 🪙</b></div>
       </div>
     </div>
-    <button class="btn btn-gold" style="font-size:15px;padding:13px;letter-spacing:0.3px" onclick="openTrade('BKC','spot')">Начать торговать →</button>
+    <button class="btn btn-gold" style="font-size:15px;padding:13px;letter-spacing:0.3px" onclick="openTrade('BTC','spot')">Начать торговать →</button>
   </div>
   <div class="card">
     <div class="row-between" style="margin-bottom:10px">
-      <b>Лидеры рынка <span class="muted">(3 мин.)</span></b>
+      <b>Топ активов <span class="muted">(3 мин.)</span></b>
       <span class="muted" id="updTime">—</span>
     </div>
     <div id="homeTickers"></div>
+    <button class="btn btn-dark" style="margin-top:4px;font-size:13px" onclick="goPage('markets')">Смотреть все 26 монет →</button>
   </div>
 </div>
 
 <!-- 2. ВСЕ АКТИВЫ -->
 <div class="page" id="pg-markets">
   <div class="card">
-    <div class="row-between" style="margin-bottom:10px">
+    <div class="row-between" style="margin-bottom:6px">
       <b>📊 Все активы CoinBoss</b>
-      <span class="muted">Мин. ордер: 100 🪙</span>
+      <span class="muted">Мин. ордер: 100 krolcoin</span>
     </div>
+    <input class="inp" id="marketSearch" type="text" placeholder="🔍 Поиск: Bitcoin, BTC, HMSTR, Hamster..." oninput="renderMarkets()" style="padding:9px 12px;font-size:13px;margin-bottom:10px">
     <div class="pills">
-      <div class="pill active" id="srt-def" onclick="setSort('def')">Все</div>
+      <div class="pill active" id="srt-def" onclick="setSort('def')">Все (26)</div>
       <div class="pill" id="srt-gain" onclick="setSort('gain')">📈 По росту</div>
       <div class="pill" id="srt-loss" onclick="setSort('loss')">📉 По падению</div>
     </div>
@@ -120,12 +127,15 @@
 <div class="page" id="pg-trade">
   <div class="card">
     <div class="row-between">
-      <div>
-        <div style="font-size:18px;font-weight:800" id="trPair">₿ BKC / COIN</div>
-        <div class="muted" id="trSub">BitKrolCoin • Комиссия: 0.50%</div>
+      <div class="asset-left">
+        <div id="trIconBox"></div>
+        <div>
+          <div style="font-size:17px;font-weight:800" id="trPair">BTC/krolcoin</div>
+          <div class="muted" id="trSub">Bitcoin • <span class="krol-tag">krolBTC</span> • Комиссия: 0.50%</div>
+        </div>
       </div>
       <div style="text-align:right">
-        <div style="font-size:18px;font-weight:800" id="trPrice">0 🪙</div>
+        <div style="font-size:17px;font-weight:800" id="trPrice">0 krolcoin</div>
         <div style="font-size:12px;font-weight:700" id="trChg">+0.00%</div>
       </div>
     </div>
@@ -250,7 +260,16 @@ async function tryFetchGateway(baseUrl, path, opts) {
 
 
 let STATE = null;
-let curAsset = 'BKC';
+let curAsset = 'BTC';
+
+function coinImgHtml(a, lg = false) {
+  const cls = lg ? 'coin-ico-lg' : 'coin-ico';
+  const short = (a.code || '?').slice(0, 4);
+  if (a.icon && a.icon.startsWith('http')) {
+    return `<img class="${cls}" src="${a.icon}" alt="${a.code}" onerror="this.outerHTML='<span class=\\'coin-fallback\\'>${short}</span>'">`;
+  }
+  return `<span class="coin-fallback">${short}</span>`;
+}
 let curTf = '5m';
 let curMode = 'spot';
 let spotSide = 'BUY';
@@ -372,27 +391,37 @@ function getAssetObj(code) {
 
 function renderAll() {
   if (!STATE) return;
-  document.getElementById('topBal').textContent = `${STATE.balance} 🪙`;
+  if (!getAssetObj(curAsset) && STATE.assets.length) curAsset = STATE.assets[0].code;
+  document.getElementById('topBal').textContent = `${STATE.balance} krolcoin`;
   document.getElementById('updTime').textContent = `Обновлено: ${STATE.updated_at}`;
 
   const pf = STATE.portfolio;
   const totalEq = STATE.balance + pf.spot_val + pf.fut_margin + pf.fut_pnl;
-  document.getElementById('homeTotalEq').textContent = `${totalEq} 🪙`;
+  document.getElementById('homeTotalEq').textContent = `${totalEq} krolcoin`;
 
   const spEl = document.getElementById('homeSpotPnl');
-  spEl.textContent = `${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} 🪙 (${pf.spot_pnl_pct.toFixed(2)}%)`;
+  spEl.textContent = `${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} krolcoin (${pf.spot_pnl_pct.toFixed(2)}%)`;
   spEl.className = pf.spot_pnl >= 0 ? 'green' : 'red';
 
   const fuEl = document.getElementById('homeFutPnl');
-  fuEl.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} 🪙 (${pf.fut_pnl_pct.toFixed(2)}%)`;
+  fuEl.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} krolcoin (${pf.fut_pnl_pct.toFixed(2)}%)`;
   fuEl.className = pf.fut_pnl >= 0 ? 'green' : 'red';
 
-  document.getElementById('homeTickers').innerHTML = STATE.assets.map(a => `
+  const topList = STATE.assets.slice(0, 7);
+  document.getElementById('homeTickers').innerHTML = topList.map(a => {
+    const kTick = a.krol_ticker || ('krol' + a.code);
+    return `
     <div class="asset-row" onclick="openTrade('${a.code}','spot')">
-      <div><b>${a.icon} ${a.code}/COIN</b><div class="muted">${a.name}</div></div>
-      <div style="text-align:right"><b>${fmtP(a.price)} 🪙</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
-    </div>
-  `).join('');
+      <div class="asset-left">
+        ${coinImgHtml(a)}
+        <div>
+          <b>${a.code}/krolcoin</b>
+          <div class="muted">${a.name} • <span class="krol-tag">${kTick}</span></div>
+        </div>
+      </div>
+      <div style="text-align:right"><b>${fmtP(a.price)} krolcoin</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+    </div>`;
+  }).join('');
 
   renderMarkets();
   renderTradeHeader();
@@ -403,77 +432,103 @@ function renderAll() {
 
 function renderMarkets() {
   if (!STATE) return;
+  const q = (document.getElementById('marketSearch')?.value || '').trim().toLowerCase();
   let arr = [...STATE.assets];
+  if (q) {
+    arr = arr.filter(a =>
+      a.code.toLowerCase().includes(q) ||
+      a.name.toLowerCase().includes(q) ||
+      (a.krol_ticker || '').toLowerCase().includes(q)
+    );
+  }
   if (sortMode === 'gain') arr.sort((a, b) => b.change_24h - a.change_24h);
   if (sortMode === 'loss') arr.sort((a, b) => a.change_24h - b.change_24h);
 
-  document.getElementById('marketsList').innerHTML = arr.map(a => `
+  document.getElementById('marketsList').innerHTML = arr.length ? arr.map(a => {
+    const kTick = a.krol_ticker || ('krol' + a.code);
+    return `
     <div class="asset-row" onclick="openTrade('${a.code}','spot')">
-      <div><b>${a.icon} ${a.code}</b> <span class="muted">${a.name}</span><div class="muted">24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}</div></div>
-      <div style="text-align:right"><b>${fmtP(a.price)} 🪙</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
-    </div>
-  `).join('');
+      <div class="asset-left">
+        ${coinImgHtml(a)}
+        <div>
+          <b>${a.code}/krolcoin</b> <span class="muted">${a.name}</span>
+          <div class="muted"><span class="krol-tag">${kTick}</span> • 24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}</div>
+        </div>
+      </div>
+      <div style="text-align:right"><b>${fmtP(a.price)} krolcoin</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+    </div>`;
+  }).join('') : '<div class="muted" style="text-align:center;padding:16px">Монета не найдена</div>';
 }
 
 function renderTradeHeader() {
   const a = getAssetObj(curAsset);
   if (!a) return;
   const feePct = (STATE.fee_rate * 100).toFixed(2);
-  document.getElementById('trPair').textContent = `${a.icon} ${a.code} / COIN`;
-  document.getElementById('trSub').textContent = `${a.name} • Комиссия: ${feePct}%`;
-  document.getElementById('trPrice').textContent = `${fmtP(a.price)} 🪙`;
+  const kTick = a.krol_ticker || ('krol' + a.code);
+  document.getElementById('trIconBox').innerHTML = coinImgHtml(a, true);
+  document.getElementById('trPair').textContent = `${a.code}/krolcoin`;
+  document.getElementById('trSub').innerHTML = `${a.name} • <span class="krol-tag">${kTick}</span> • Комиссия: ${feePct}%`;
+  document.getElementById('trPrice').textContent = `${fmtP(a.price)} krolcoin`;
   const chEl = document.getElementById('trChg');
   chEl.textContent = `${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%`;
   chEl.className = a.change_24h >= 0 ? 'green' : 'red';
 }
 function renderOrderBoxes() {
   if (!STATE) return;
+  const aObj = getAssetObj(curAsset);
+  const kTick = (aObj && aObj.krol_ticker) ? aObj.krol_ticker : ('krol' + curAsset);
   const holding = STATE.portfolio.spot_items.find(x => x.asset === curAsset);
   const myQty = holding ? holding.qty_str : '0.00000000';
   const myVal = holding ? holding.val : 0;
 
   if (spotSide === 'BUY') {
-    document.getElementById('spotHint').textContent = `Доступно: ${STATE.balance} 🪙 (мин. 100 🪙)`;
-    document.getElementById('spotInput').placeholder = 'Сумма в монетах (от 100)';
+    document.getElementById('spotHint').textContent = `Доступно: ${STATE.balance} krolcoin (мин. 100 krolcoin)`;
+    document.getElementById('spotInput').placeholder = 'Сумма в krolcoin (от 100)';
     document.getElementById('spotQuickBtns').innerHTML = [100, 500, 1000, 5000].map(v =>
-      `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} 🪙</div>`
+      `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} krolcoin</div>`
     ).join('');
     const btn = document.getElementById('spotExecBtn');
     btn.className = 'btn btn-green';
-    btn.textContent = `🟢 Купить ${curAsset}`;
+    btn.textContent = `🟢 Купить ${kTick}`;
   } else {
-    document.getElementById('spotHint').textContent = `В наличии: ${myQty} ${curAsset} (~${myVal} 🪙)`;
-    document.getElementById('spotInput').placeholder = `Количество ${curAsset} (напр. 0.005)`;
+    document.getElementById('spotHint').textContent = `В наличии: ${myQty} ${kTick} (~${myVal} krolcoin)`;
+    document.getElementById('spotInput').placeholder = `Количество ${kTick} (напр. 0.005)`;
     document.getElementById('spotQuickBtns').innerHTML = holding
-      ? `<div class="pill" onclick="execSpot(true)">Продать ВСЁ (${myQty})</div>`
+      ? `<div class="pill" onclick="execSpot(true)">Продать ВСЁ (${myQty} ${kTick})</div>`
       : '';
     const btn = document.getElementById('spotExecBtn');
     btn.className = 'btn btn-red';
-    btn.textContent = `🔴 Продать ${curAsset}`;
+    btn.textContent = `🔴 Продать ${kTick}`;
   }
 
   const minM = Math.max(5, Math.ceil(100 / futLev));
-  document.getElementById('futHint').textContent = `Мин. маржа для x${futLev}: ${minM} 🪙 (объём ≥ 100 🪙) • Ликв. при -99%`;
+  document.getElementById('futHint').textContent = `Мин. маржа для x${futLev}: ${minM} krolcoin (объём ≥ 100) • Ликв. при -99%`;
   const fBtn = document.getElementById('futExecBtn');
   fBtn.className = futSide === 'LONG' ? 'btn btn-green' : 'btn btn-red';
-  fBtn.textContent = `🚀 Открыть ${futSide} x${futLev} (${curAsset})`;
+  fBtn.textContent = `🚀 Открыть ${futSide} x${futLev} (${curAsset}/krolcoin)`;
 }
 
 function renderPortfolio() {
   if (!STATE) return;
   const pf = STATE.portfolio;
   const spSum = document.getElementById('pfSpotSummary');
-  spSum.textContent = `${pf.spot_val} 🪙 (${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} 🪙)`;
+  spSum.textContent = `${pf.spot_val} krolcoin (${pf.spot_pnl >= 0 ? '+' : ''}${pf.spot_pnl} krolcoin)`;
   spSum.className = pf.spot_pnl >= 0 ? 'green' : 'red';
 
   document.getElementById('pfSpotList').innerHTML = pf.spot_items.length
-    ? pf.spot_items.map(it => `
+    ? pf.spot_items.map(it => {
+      const aObj = getAssetObj(it.asset) || { code: it.asset, icon: '' };
+      const kTick = aObj.krol_ticker || ('krol' + it.asset);
+      return `
       <div class="asset-row" onclick="openTrade('${it.asset}','spot')">
-        <div><b>${it.asset}</b>: <code>${it.qty_str}</code><div class="muted">Ср. вход: ${fmtP(it.avg_entry)}</div></div>
-        <div style="text-align:right"><b>${it.val} 🪙</b><div class="${it.pnl >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${it.pnl >= 0 ? '+' : ''}${it.pnl} 🪙 (${it.pnl_pct.toFixed(2)}%)</div></div>
-      </div>
-    `).join('')
-    : '<div class="muted">Портфель пуст. Купите BKC на споте!</div>';
+        <div class="asset-left">
+          ${coinImgHtml(aObj)}
+          <div><b>${kTick}</b>: <code>${it.qty_str}</code><div class="muted">Ср. вход: ${fmtP(it.avg_entry)} krolcoin</div></div>
+        </div>
+        <div style="text-align:right"><b>${it.val} krolcoin</b><div class="${it.pnl >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${it.pnl >= 0 ? '+' : ''}${it.pnl} krolcoin (${it.pnl_pct.toFixed(2)}%)</div></div>
+      </div>`;
+    }).join('')
+    : '<div class="muted">Портфель пуст. Купите krolBTC или krolHMSTR на споте!</div>';
 
   const fuSum = document.getElementById('pfFutSummary');
   fuSum.textContent = `${pf.fut_pnl >= 0 ? '+' : ''}${pf.fut_pnl} 🪙 (${pf.fut_pnl_pct.toFixed(2)}%)`;
