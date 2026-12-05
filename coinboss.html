@@ -135,7 +135,7 @@
         </div>
       </div>
       <div style="text-align:right">
-        <div style="font-size:17px;font-weight:800" id="trPrice">0 krolcoin</div>
+        <div style="font-size:17px;font-weight:800" id="trPrice">0</div>
         <div style="font-size:12px;font-weight:700" id="trChg">+0.00%</div>
       </div>
     </div>
@@ -264,11 +264,14 @@ let curAsset = 'BTC';
 
 function coinImgHtml(a, lg = false) {
   const cls = lg ? 'coin-ico-lg' : 'coin-ico';
+  const codeLow = (a.code || '').toLowerCase();
   const short = (a.code || '?').slice(0, 4);
-  if (a.icon && a.icon.startsWith('http')) {
-    return `<img class="${cls}" src="${a.icon}" alt="${a.code}" onerror="this.outerHTML='<span class=\\'coin-fallback\\'>${short}</span>'">`;
+  if (codeLow === 'hmstr') {
+    return `<span class="${cls}" style="display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:#241c11;border:1px solid #f0b90b">🐹</span>`;
   }
-  return `<span class="coin-fallback">${short}</span>`;
+  const cdnUrl = 'https://' + 'cdn.' + ['jsdelivr.net', 'gh', 'spothq', 'cryptocurrency-icons@master', '128', 'color', `${codeLow}.png`].join('/');
+  const fallbackUrl = 'https://' + 'assets.' + ['coincap.io', 'assets', 'icons', `${codeLow}@2x.png`].join('/');
+  return `<img class="${cls}" src="${cdnUrl}" alt="${a.code}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fallbackUrl}';}else{this.outerHTML='<span class=\\'coin-fallback\\'>${short}</span>';}">`;
 }
 let curTf = '5m';
 let curMode = 'spot';
@@ -419,7 +422,7 @@ function renderAll() {
           <div class="muted">${a.name} • <span class="krol-tag">${kTick}</span></div>
         </div>
       </div>
-      <div style="text-align:right"><b>${fmtP(a.price)} krolcoin</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+      <div style="text-align:right"><b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
     </div>`;
   }).join('');
 
@@ -455,7 +458,7 @@ function renderMarkets() {
           <div class="muted"><span class="krol-tag">${kTick}</span> • 24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}</div>
         </div>
       </div>
-      <div style="text-align:right"><b>${fmtP(a.price)} krolcoin</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+      <div style="text-align:right"><b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
     </div>`;
   }).join('') : '<div class="muted" style="text-align:center;padding:16px">Монета не найдена</div>';
 }
@@ -468,7 +471,7 @@ function renderTradeHeader() {
   document.getElementById('trIconBox').innerHTML = coinImgHtml(a, true);
   document.getElementById('trPair').textContent = `${a.code}/krolcoin`;
   document.getElementById('trSub').innerHTML = `${a.name} • <span class="krol-tag">${kTick}</span> • Комиссия: ${feePct}%`;
-  document.getElementById('trPrice').textContent = `${fmtP(a.price)} krolcoin`;
+  document.getElementById('trPrice').textContent = fmtP(a.price);
   const chEl = document.getElementById('trChg');
   chEl.textContent = `${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%`;
   chEl.className = a.change_24h >= 0 ? 'green' : 'red';
