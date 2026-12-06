@@ -331,7 +331,7 @@ async function tryFetchGateway(baseUrl, path, opts) {
   const sep = path.includes('?') ? '&' : '?';
   const url = `${baseUrl}${path}${sep}uid=${encodeURIComponent(UID)}&sig=${encodeURIComponent(SIG)}`;
   const ctrl = new AbortController();
-  const tmr = setTimeout(() => ctrl.abort(), 3500);
+  const tmr = setTimeout(() => ctrl.abort(), 10000);
   try {
     const res = await fetch(url, { ...opts, signal: ctrl.signal });
     const rawText = await res.text();
@@ -383,7 +383,11 @@ function coinImgHtml(a, lg = false) {
   const code = (a.code || '?').toUpperCase();
   const th = COIN_THEMES[code] || { bg: 'linear-gradient(135deg,#f0b90b,#b8860b)', fg: '#0b0e14', sym: code.slice(0, 3) };
   const isEmoji = th.sym.length > 1 && !/^[A-Z0-9]+$/.test(th.sym);
-  return `<span style="width:${sz}px;height:${sz}px;border-radius:50%;background:${th.bg};color:${th.fg};display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:${isEmoji ? fz + 2 : fz}px;flex-shrink:0;border:1px solid rgba(255,255,255,0.16);box-shadow:0 2px 6px rgba(0,0,0,0.35)">${th.sym}</span>`;
+  const icoUrl = a.icon || '';
+  const imgTag = icoUrl
+    ? `<img src="${icoUrl}" alt="${code}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#181e2c;" onerror="this.style.display='none'" />`
+    : '';
+  return `<span style="position:relative;width:${sz}px;height:${sz}px;border-radius:50%;background:${th.bg};color:${th.fg};display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:${isEmoji ? fz + 2 : fz}px;flex-shrink:0;overflow:hidden;border:1px solid rgba(255,255,255,0.16);box-shadow:0 2px 6px rgba(0,0,0,0.35)">${th.sym}${imgTag}</span>`;
 }
 let curTf = '5m';
 let curMode = 'spot';
@@ -548,6 +552,10 @@ function renderAll() {
   const topList = STATE.assets.slice(0, 7);
   document.getElementById('homeTickers').innerHTML = topList.map(a => {
     const kTick = a.krol_ticker || ('krol' + a.code);
+    const isOnline = a.online !== false && a.price > 0;
+    const rightHtml = isOnline
+      ? `<b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div>`
+      : `<b class="red" style="font-size:12px">Нет цены</b><div class="muted" style="font-size:11px">Приостановлено</div>`;
     return `
     <div class="asset-row" onclick="openTrade('${a.code}','spot')">
       <div class="asset-left">
@@ -557,7 +565,7 @@ function renderAll() {
           <div class="muted">${a.name} • <span class="krol-tag">${kTick}</span></div>
         </div>
       </div>
-      <div style="text-align:right"><b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+      <div style="text-align:right">${rightHtml}</div>
     </div>`;
   }).join('');
 
@@ -585,16 +593,23 @@ function renderMarkets() {
 
   document.getElementById('marketsList').innerHTML = arr.length ? arr.map(a => {
     const kTick = a.krol_ticker || ('krol' + a.code);
+    const isOnline = a.online !== false && a.price > 0;
+    const subLine = isOnline
+      ? `<span class="krol-tag">${kTick}</span> • 24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}`
+      : `<span class="krol-tag">${kTick}</span> • <span class="red">Торговля временно прекращена</span>`;
+    const rightHtml = isOnline
+      ? `<b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div>`
+      : `<b class="red" style="font-size:12px">Нет цены</b><div class="muted" style="font-size:11px">Пауза</div>`;
     return `
     <div class="asset-row" onclick="openTrade('${a.code}','spot')">
       <div class="asset-left">
         ${coinImgHtml(a)}
         <div>
           <b>${a.code}/krolcoin</b> <span class="muted">${a.name}</span>
-          <div class="muted"><span class="krol-tag">${kTick}</span> • 24h: ${fmtP(a.low_24h)} — ${fmtP(a.high_24h)}</div>
+          <div class="muted">${subLine}</div>
         </div>
       </div>
-      <div style="text-align:right"><b>${fmtP(a.price)}</b><div class="${a.change_24h >= 0 ? 'green' : 'red'}" style="font-size:12px;font-weight:700">${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%</div></div>
+      <div style="text-align:right">${rightHtml}</div>
     </div>`;
   }).join('') : '<div class="muted" style="text-align:center;padding:16px">Монета не найдена</div>';
 }
@@ -602,23 +617,51 @@ function renderMarkets() {
 function renderTradeHeader() {
   const a = getAssetObj(curAsset);
   if (!a) return;
+  const isOnline = a.online !== false && a.price > 0;
   const feePct = (STATE.fee_rate * 100).toFixed(2);
   const kTick = a.krol_ticker || ('krol' + a.code);
   document.getElementById('trIconBox').innerHTML = coinImgHtml(a, true);
   document.getElementById('trPair').textContent = `${a.code}/krolcoin`;
   document.getElementById('trSub').innerHTML = `${a.name} • <span class="krol-tag">${kTick}</span> • Комиссия: ${feePct}%`;
-  document.getElementById('trPrice').textContent = fmtP(a.price);
   const chEl = document.getElementById('trChg');
-  chEl.textContent = `${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%`;
-  chEl.className = a.change_24h >= 0 ? 'green' : 'red';
+  if (isOnline) {
+    document.getElementById('trPrice').textContent = fmtP(a.price);
+    chEl.textContent = `${a.change_24h >= 0 ? '+' : ''}${a.change_24h.toFixed(2)}%`;
+    chEl.className = a.change_24h >= 0 ? 'green' : 'red';
+  } else {
+    document.getElementById('trPrice').innerHTML = '<span class="red" style="font-size:13px">Цена не определена</span>';
+    chEl.textContent = 'Торговля приостановлена';
+    chEl.className = 'red';
+  }
 }
 function renderOrderBoxes() {
   if (!STATE) return;
   const aObj = getAssetObj(curAsset);
+  const isOnline = aObj && aObj.online !== false && aObj.price > 0;
   const kTick = (aObj && aObj.krol_ticker) ? aObj.krol_ticker : ('krol' + curAsset);
   const holding = STATE.portfolio.spot_items.find(x => x.asset === curAsset);
   const myQty = holding ? holding.qty_str : '0.00000000';
   const myVal = holding ? holding.val : 0;
+
+  const btn = document.getElementById('spotExecBtn');
+  const fBtn = document.getElementById('futExecBtn');
+
+  if (!isOnline) {
+    document.getElementById('spotHint').innerHTML = '<span class="red">⚠️ Не удалось определить цену. Торговля временно прекращена.</span>';
+    document.getElementById('spotQuickBtns').innerHTML = '';
+    btn.disabled = true;
+    btn.className = 'btn btn-dark';
+    btn.textContent = '⛔ Торговля временно прекращена';
+
+    document.getElementById('futHint').innerHTML = '<span class="red">⚠️ Не удалось определить цену. Торговля временно прекращена.</span>';
+    fBtn.disabled = true;
+    fBtn.className = 'btn btn-dark';
+    fBtn.textContent = '⛔ Торговля временно прекращена';
+    return;
+  }
+
+  btn.disabled = false;
+  fBtn.disabled = false;
 
   if (spotSide === 'BUY') {
     document.getElementById('spotHint').innerHTML = `Доступно: ${STATE.balance} ${KC_ICO} (мин. 100 ${KC_ICO})`;
@@ -626,7 +669,6 @@ function renderOrderBoxes() {
     document.getElementById('spotQuickBtns').innerHTML = [100, 500, 1000, 5000].map(v =>
       `<div class="pill" onclick="document.getElementById('spotInput').value=${v}">${v} ${KC_ICO}</div>`
     ).join('');
-    const btn = document.getElementById('spotExecBtn');
     btn.className = 'btn btn-green';
     btn.textContent = `🟢 Купить ${kTick}`;
   } else {
@@ -635,14 +677,12 @@ function renderOrderBoxes() {
     document.getElementById('spotQuickBtns').innerHTML = holding
       ? `<div class="pill" onclick="execSpot(true)">Продать ВСЁ (${myQty} ${kTick})</div>`
       : '';
-    const btn = document.getElementById('spotExecBtn');
     btn.className = 'btn btn-red';
     btn.textContent = `🔴 Продать ${kTick}`;
   }
 
   const minM = Math.max(5, Math.ceil(100 / futLev));
   document.getElementById('futHint').innerHTML = `Мин. маржа для x${futLev}: ${minM} ${KC_ICO} (объём ≥ 100 ${KC_ICO}) • Ликв. при -99%`;
-  const fBtn = document.getElementById('futExecBtn');
   fBtn.className = futSide === 'LONG' ? 'btn btn-green' : 'btn btn-red';
   fBtn.textContent = `🚀 Открыть ${futSide} x${futLev} (${curAsset}/krolcoin)`;
   const isVip = Boolean(STATE.is_vip);
