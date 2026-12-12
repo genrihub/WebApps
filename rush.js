@@ -1,4 +1,4 @@
-// Rabbit Rush — Игровая логика и Web Audio синтезатор (rush.js v5)
+// Rabbit Rush — Игровая логика и Web Audio синтезатор (rush.js v7)
 (() => {
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
@@ -241,9 +241,10 @@
   const autoToggleEl = document.getElementById("auto-toggle");
   const mainActionBtn = document.getElementById("main-action-btn");
 
-  // Состояние игры
+  // Состояние игры (чистый счётчик раундов с #1 без старого хвоста 8845)
   let balance = parseFloat(localStorage.getItem("rr_balance")) || 1280.76;
-  let roundNumber = parseInt(localStorage.getItem("rr_round"), 10) || 8845;
+  let savedRound = parseInt(localStorage.getItem("rr_round_v2"), 10);
+  let roundNumber = !isNaN(savedRound) && savedRound >= 1 ? savedRound : 1;
   let history = JSON.parse(localStorage.getItem("rr_history") || "null") || [3.56, 3.56, 5.88, 5.88, 1.24, 2.81];
 
   let phase = "WAITING";
@@ -270,7 +271,7 @@
 
   function saveState() {
     localStorage.setItem("rr_balance", balance.toFixed(2));
-    localStorage.setItem("rr_round", String(roundNumber));
+    localStorage.setItem("rr_round_v2", String(roundNumber));
     localStorage.setItem("rr_history", JSON.stringify(history.slice(0, 8)));
   }
 
@@ -550,7 +551,6 @@
     setBetAmount(cur + 5);
   });
 
-  // Кнопки множителей ставки: ×0.5, ×2, ×3, ×5
   presetBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       SoundFX.click();
