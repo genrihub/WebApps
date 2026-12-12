@@ -4,7 +4,7 @@
     try { tg.ready(); tg.expand(); } catch (_) {}
   }
 
-  const STORAGE_KEY = "krolya_rabbit_rush_v6";
+  const STORAGE_KEY = "krolya_rabbit_rush_v7";
   const DEFAULT_STATE = {
     balance: 1000.0,
     bet: 10.0,
@@ -35,34 +35,31 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
-  function byIdOrSel(ids, selectors) {
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el) return el;
-    }
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el) return el;
-    }
-    return null;
-  }
-
-  const elBalance = byIdOrSel(["balance-value", "balance-val"], [".balance-val", ".balance-value"]);
-  const elRound = byIdOrSel(["round-number", "round-id"], [".round-id", ".round-number"]);
-  const elStatusBadge = byIdOrSel(["round-status-badge", "status-pill"], [".status-pill"]);
-  const elStatusText = byIdOrSel(["round-status-text"], [".status-pill span:last-child"]);
-  const elMult = byIdOrSel(["multiplier-display", "mult-value"], [".mult-value", ".multiplier"]);
-  const elSubStatus = byIdOrSel(["round-substatus", "mult-sub"], [".mult-sub", ".round-substatus"]);
-  const elArena = byIdOrSel(["arena-card"], [".arena-card"]);
-  const elRunner = byIdOrSel(["runner-sprite"], [".runner-sprite"]);
-  const elCurveLine = byIdOrSel(["curve-line"], ["svg path[id*='line']", ".curve-line"]);
-  const elCurveArea = byIdOrSel(["curve-area"], ["svg path[id*='area']", ".curve-area"]);
-  const elHistory = byIdOrSel(["history-strip", "history-row"], [".history-row", ".history-strip"]);
-  const elBetInput = byIdOrSel(["bet-input"], [".bet-input"]);
-  const elAutoToggle = byIdOrSel(["auto-cashout-toggle"], [".switch input", "input[type='checkbox']"]);
-  const elAutoInput = byIdOrSel(["auto-cashout-input"], [".auto-mult-input", ".auto-input"]);
-  const elActionBtn = byIdOrSel(["main-action-btn"], [".action-btn"]);
-  const elSoundBtn = byIdOrSel(["sound-toggle-btn"], [".sound-btn"]);
+  // Точные ID из твоего index.html
+  const elAvatarImg = document.getElementById("user-avatar-img");
+  const elHeaderSub = document.getElementById("header-sub");
+  const elSoundBtn = document.getElementById("btn-sound-toggle");
+  const elBalance = document.getElementById("balance-val");
+  const elArena = document.getElementById("arena-card");
+  const elStatusPill = document.getElementById("status-pill");
+  const elStatusText = document.getElementById("status-text");
+  const elRound = document.getElementById("round-id");
+  const elGradTop = document.getElementById("grad-stop-top");
+  const elGradBot = document.getElementById("grad-stop-bot");
+  const elCurveArea = document.getElementById("curve-area");
+  const elCurveLine = document.getElementById("curve-line");
+  const elCurveDot = document.getElementById("curve-dot");
+  const elMult = document.getElementById("mult-value");
+  const elSubStatus = document.getElementById("mult-sub");
+  const elRunner = document.getElementById("runner-sprite");
+  const elRunnerImg = document.getElementById("runner-img");
+  const elHistory = document.getElementById("history-row");
+  const elBetMinus = document.getElementById("btn-bet-minus");
+  const elBetInput = document.getElementById("bet-input");
+  const elBetPlus = document.getElementById("btn-bet-plus");
+  const elAutoInput = document.getElementById("auto-mult-input");
+  const elAutoToggle = document.getElementById("auto-toggle");
+  const elActionBtn = document.getElementById("main-action-btn");
 
   const qs = new URLSearchParams(window.location.search);
   const API_PRIMARY = (qs.get("api") || "").replace(/\/+$/, "");
@@ -72,7 +69,7 @@
   const INIT_DATA = (tg && tg.initData) || "";
   const IS_ONLINE = Boolean(API_PRIMARY && (INIT_DATA || (UID_PARAM && SIG_PARAM)));
 
-  // Web Audio API
+  // Звуки Web Audio API
   let audioCtx = null;
   function getAudioCtx() {
     if (!state.soundEnabled) return null;
@@ -118,6 +115,7 @@
     playTone(85, "sawtooth", 0.35, 0.12, 0.08);
   };
 
+  // Точная формула краша из web_admin.py
   function generateCrashPoint() {
     const r = Math.random();
     if (r < 0.09) return 1.00;
@@ -131,33 +129,20 @@
   }
 
   function setupProfileAndAssets() {
-    const avatarImg = byIdOrSel(["user-avatar-img"], [".brand-icon img"]);
-    const subTitle = document.querySelector(".brand-sub");
     const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-
-    if (u && subTitle) {
-      subTitle.textContent = u.username ? `@${u.username}` : (u.first_name || "АРКАДА · КРАШ");
+    if (u && elHeaderSub) {
+      elHeaderSub.textContent = u.username ? `@${u.username}` : (u.first_name || "АРКАДА · КРАШ");
     }
 
-    const candidates = ["./rabbit.svg?v=7", "./rabbit.png?v=7"];
-    if (elRunner) {
-      const rImg = elRunner.tagName === "IMG" ? elRunner : elRunner.querySelector("img");
-      if (rImg) {
-        let i = 0;
-        rImg.onerror = () => {
-          i += 1;
-          if (i < candidates.length) rImg.src = candidates[i];
-        };
-        rImg.src = candidates[0];
-      }
-    }
+    const rabbitPath = "./rabbit.svg?v=7";
+    if (elRunnerImg) elRunnerImg.src = rabbitPath;
 
-    if (avatarImg) {
+    if (elAvatarImg) {
       if (u && u.photo_url) {
-        avatarImg.src = u.photo_url;
-        avatarImg.onerror = () => { avatarImg.onerror = null; avatarImg.src = candidates[0]; };
+        elAvatarImg.src = u.photo_url;
+        elAvatarImg.onerror = () => { elAvatarImg.onerror = null; elAvatarImg.src = rabbitPath; };
       } else {
-        avatarImg.src = candidates[0];
+        elAvatarImg.src = rabbitPath;
       }
     }
   }
@@ -194,43 +179,46 @@
   }
 
   function setStatus(pillCls, badgeText, subText) {
-    if (elStatusBadge) elStatusBadge.className = `status-pill ${pillCls}`.trim();
+    if (elStatusPill) elStatusPill.className = `status-pill ${pillCls}`.trim();
     if (elStatusText) elStatusText.textContent = badgeText;
-    else if (elStatusBadge) elStatusBadge.textContent = badgeText;
     if (elSubStatus) elSubStatus.textContent = subText;
   }
 
-  // Плавная отрисовка кривой без выхода кролика за пределы арены
+  // Отрисовка кривой строго в viewBox="0 0 360 185" из index.html
   function updateGraphVisual(elapsedSec, isCrashed, isCashed) {
     const progress = Math.min(1, elapsedSec / 8.0);
-    const startX = 24;
-    const startY = 148;
-    const endX = startX + progress * 250;
-    const endY = startY - Math.pow(progress, 1.35) * 108;
+    const startX = 10;
+    const startY = 170;
+    const endX = startX + progress * 255;
+    const endY = startY - Math.pow(progress, 1.35) * 128;
     const ctrlX = startX + (endX - startX) * 0.55;
-    const ctrlY = startY - (startY - endY) * 0.2;
+    const ctrlY = startY - (startY - endY) * 0.18;
 
     const dLine = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
     const dArea = `${dLine} L ${endX} ${startY} L ${startX} ${startY} Z`;
+    const strokeCol = isCrashed ? "#f87171" : (isCashed ? "#4ade80" : "#ddfa78");
 
     if (elCurveLine) {
       elCurveLine.setAttribute("d", dLine);
-      elCurveLine.style.stroke = isCrashed ? "#f87171" : (isCashed ? "#4ade80" : "#ddfa78");
+      elCurveLine.setAttribute("stroke", strokeCol);
     }
     if (elCurveArea) elCurveArea.setAttribute("d", dArea);
+    if (elCurveDot) {
+      elCurveDot.setAttribute("cx", String(endX));
+      elCurveDot.setAttribute("cy", String(endY));
+      elCurveDot.setAttribute("fill", strokeCol);
+    }
+    if (elGradTop) elGradTop.setAttribute("stop-color", strokeCol);
+    if (elGradBot) elGradBot.setAttribute("stop-color", strokeCol);
 
     if (elRunner) {
-      // Двигаем кролика через CSS right/bottom в рамках арены (right: 14px, bottom: 24px в rush.css)
+      // Кролик остаётся в правой части арены (right: 14px) и плавно поднимается по вертикали
       const liftY = Math.round(progress * 26);
-      const shiftX = Math.round((1 - progress) * 12);
-      elRunner.style.left = "";
-      elRunner.style.top = "";
-      elRunner.style.right = `${14 + shiftX}px`;
+      elRunner.style.right = "14px";
       elRunner.style.bottom = `${24 + liftY}px`;
     }
   }
 
-  // ==================== ОНЛАЙН РЕЖИМ (ЖИВОЙ СЕРВЕР RENDER) ====================
   async function apiRequest(path, method = "GET", bodyObj = null) {
     const sep = path.includes("?") ? "&" : "?";
     const authQs = `uid=${encodeURIComponent(UID_PARAM)}&sig=${encodeURIComponent(SIG_PARAM)}`;
@@ -284,11 +272,7 @@
         setButtonState("lime", "Ставка на следующий раунд", false);
       }
     } else if (phase === "crashed") {
-      if (queuedNextBet) {
-        setButtonState("lime", "Ставка принята (отменить)", false);
-      } else {
-        setButtonState("lime", "Ставка на следующий раунд", false);
-      }
+      setButtonState("lime", queuedNextBet ? "Ставка принята (отменить)" : "Ставка на следующий раунд", false);
     } else {
       setButtonState("lime", `Поставить ${fmt(state.bet)} 🪙`, false);
     }
@@ -304,7 +288,7 @@
     renderBalance(true);
     playCashoutSound();
     if (elMult) elMult.classList.add("cashed");
-    setStatus("", "ВЫИГРЫШ ЗАФИКСИРОВАН", `Вы забрали +${fmt(winAmount)} 🪙 на ${fmt(multToUse)}×`);
+    setStatus("", "АВТОВЫВОД СРАБОТАЛ", `Вы забрали +${fmt(winAmount)} 🪙 на ${fmt(multToUse)}×`);
     updateActionButton();
   }
 
@@ -563,34 +547,39 @@
     setTimeout(syncServerLoop, d.status === "flying" ? 260 : 650);
   }
 
+  function syncBetInputDisplay() {
+    if (elBetInput) elBetInput.value = fmt(state.bet);
+  }
+
+  function syncAutoInputDisplay() {
+    if (elAutoInput) elAutoInput.value = `${String(state.autoCashoutTarget).replace(".", ",")}×`;
+  }
+
   if (elBetInput) {
-    elBetInput.value = state.bet.toFixed(2);
+    syncBetInputDisplay();
     elBetInput.addEventListener("change", () => {
-      let v = parseFloat(String(elBetInput.value).replace(",", "."));
+      let v = parseFloat(String(elBetInput.value).replace(",", ".").replace(/[^\d.]/g, ""));
       if (isNaN(v) || v < 1) v = 1;
       if (v > 100000) v = 100000;
       state.bet = Math.round(v * 100) / 100;
-      elBetInput.value = state.bet.toFixed(2);
+      syncBetInputDisplay();
       saveState();
       if (!IS_ONLINE) updateActionButton();
     });
   }
 
-  const minusBtn = byIdOrSel(["bet-minus"], [".stepper-box .step-btn:first-child"]);
-  const plusBtn = byIdOrSel(["bet-plus"], [".stepper-box .step-btn:last-child"]);
-
-  minusBtn?.addEventListener("click", () => {
+  elBetMinus?.addEventListener("click", () => {
     playClickSound();
     state.bet = Math.max(1, Math.round((state.bet - 5) * 100) / 100);
-    if (elBetInput) elBetInput.value = state.bet.toFixed(2);
+    syncBetInputDisplay();
     saveState();
     if (!IS_ONLINE) updateActionButton();
   });
 
-  plusBtn?.addEventListener("click", () => {
+  elBetPlus?.addEventListener("click", () => {
     playClickSound();
     state.bet = Math.min(100000, Math.round((state.bet + 5) * 100) / 100);
-    if (elBetInput) elBetInput.value = state.bet.toFixed(2);
+    syncBetInputDisplay();
     saveState();
     if (!IS_ONLINE) updateActionButton();
   });
@@ -598,17 +587,13 @@
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       playClickSound();
-      let mult = parseFloat(btn.dataset.mult || "");
-      if (isNaN(mult)) {
-        const txt = (btn.textContent || "").replace("×", "").replace("x", "").replace(",", ".").trim();
-        mult = parseFloat(txt);
-      }
+      const mult = parseFloat(btn.dataset.mult || "1");
       if (!isNaN(mult) && mult > 0) {
         let nextBet = Math.round(state.bet * mult * 100) / 100;
         if (nextBet < 1) nextBet = 1;
         if (nextBet > 100000) nextBet = 100000;
         state.bet = nextBet;
-        if (elBetInput) elBetInput.value = state.bet.toFixed(2);
+        syncBetInputDisplay();
         saveState();
         if (!IS_ONLINE) updateActionButton();
       }
@@ -627,13 +612,13 @@
   }
 
   if (elAutoInput) {
-    elAutoInput.value = state.autoCashoutTarget.toFixed(2);
+    syncAutoInputDisplay();
     elAutoInput.addEventListener("change", () => {
-      let v = parseFloat(String(elAutoInput.value).replace(",", "."));
+      let v = parseFloat(String(elAutoInput.value).replace(",", ".").replace(/[^\d.]/g, ""));
       if (isNaN(v) || v < 1.05) v = 1.05;
       if (v > 50.0) v = 50.0;
       state.autoCashoutTarget = Math.round(v * 100) / 100;
-      elAutoInput.value = state.autoCashoutTarget.toFixed(2);
+      syncAutoInputDisplay();
       saveState();
     });
   }
