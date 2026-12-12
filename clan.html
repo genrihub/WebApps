@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кроля RolePlay — Клановый штаб</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+
+    <!-- Toast -->
+    <div class="toast" id="toast">Готово</div>
+
+    <!-- Main Screens -->
+    <main class="screens">
+
+      <!-- 1. ЭКРАН: ШТАБ -->
+      <section class="screen active" id="screen-hq">
+        <div class="hero-clan">
+          <div>
+            <div class="clan-tag-row">
+              <span class="clan-tag">KROL</span>
+              <span class="clan-lvl" id="hq-clan-lvl">УРОВЕНЬ 12</span>
+            </div>
+            <h1 class="clan-name">Орден Белого<br />Кролика</h1>
+            <div class="clan-status">
+              <span class="status-dot"></span>
+              <span>Мирное время</span>
+            </div>
+            <div class="clan-role">Командир · Глава клана</div>
+          </div>
+
+          <div class="rabbit-frame">
+            <!-- Пиксельный маскот Ордена Белого Кролика -->
+            <svg viewBox="0 0 16 16" width="96" height="96" shape-rendering="crispEdges">
+              <rect x="4" y="1" width="2" height="5" fill="#d3c4ff"/>
+              <rect x="10" y="1" width="2" height="5" fill="#d3c4ff"/>
+              <rect x="5" y="2" width="1" height="3" fill="#a78bfa"/>
+              <rect x="10" y="2" width="1" height="3" fill="#a78bfa"/>
+              <rect x="3" y="6" width="10" height="6" fill="#e9e2ff"/>
+              <rect x="2" y="7" width="1" height="4" fill="#c4b5fd"/>
+              <rect x="13" y="7" width="1" height="4" fill="#c4b5fd"/>
+              <rect x="5" y="8" width="1" height="2" fill="#1e1b2e"/>
+              <rect x="10" y="8" width="1" height="2" fill="#1e1b2e"/>
+              <rect x="7" y="10" width="2" height="1" fill="#f472b6"/>
+              <rect x="4" y="12" width="8" height="2" fill="#c4b5fd"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="metrics-3">
+          <div class="metric-box">
+            <div class="metric-label">🪙 Казна</div>
+            <div class="metric-val" id="val-treasury">4 850</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">🛡️ Гарнизон</div>
+            <div class="metric-val" id="val-garrison">65</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">⚡ Влияние</div>
+            <div class="metric-val" id="val-influence">420</div>
+          </div>
+        </div>
+
+        <div class="sub-stats-bar">
+          <span>Уровень жизни <strong id="val-hp-pct">96%</strong></span>
+          <span>Налог <strong>30%</strong></span>
+          <span>Состав <strong id="val-members-count">9 / 16</strong></span>
+        </div>
+
+        <div class="section-heading">
+          <h2>Дела штаба</h2>
+        </div>
+
+        <!-- Сбор дохода -->
+        <div class="card">
+          <div class="card-row" style="margin-bottom: 12px;">
+            <div>
+              <div style="font-size: 15px; font-weight: 700;">Доход с промышленности</div>
+              <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="hq-factory-sub">Промышленный цех · Ур. 3</div>
+            </div>
+            <div style="color: var(--accent-lime); font-weight: 800; font-size: 15px;" id="hq-income-amount">+240 монет</div>
+          </div>
+          <button class="btn-lime" id="btn-collect-income" type="button">🪙 Собрать доход</button>
+        </div>
+
+        <!-- Пополнение казны -->
+        <div class="card">
+          <div class="card-row">
+            <div style="font-size: 16px; font-weight: 700;">Пополнить казну</div>
+            <div style="font-size: 12px; color: var(--text-secondary);">Баланс: <strong style="color: var(--text-primary);" id="val-personal-balance">2 500</strong></div>
+          </div>
+          <div class="deposit-grid">
+            <button class="btn-dark" data-deposit="100" type="button">🪙 +100</button>
+            <button class="btn-dark" data-deposit="500" type="button">🪙 +500</button>
+            <button class="btn-dark" data-deposit="2000" type="button">🪙 +2 000</button>
+          </div>
+        </div>
+
+        <!-- Найм бойцов -->
+        <div class="card card-row" id="btn-hire-troops" style="cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span>🛡️</span>
+            <span style="font-size: 14px; font-weight: 700;">Нанять 10 бойцов</span>
+          </div>
+          <div style="font-size: 13px; color: var(--text-secondary); font-weight: 600;">250 монет ›</div>
+        </div>
+
+        <!-- Ближайшая цель -->
+        <div class="card card-row" id="btn-go-bp" style="background: var(--accent-plum); border-color: var(--accent-plum-border); cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="color: var(--accent-plum-text);">⚑</span>
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--accent-plum-text);">Ближайшая цель</div>
+              <div style="font-size: 12px; color: var(--accent-plum-text); opacity: 0.8;" id="hq-next-goal">Ещё 60 очков до 5-го уровня пропуска</div>
+            </div>
+          </div>
+          <span style="color: var(--accent-plum-text); font-weight: 700;">›</span>
+        </div>
+      </section>
+
+      <!-- 2. ЭКРАН: БАЗА -->
+      <section class="screen" id="screen-base">
+        <div class="section-kicker">02 / ТЕРРИТОРИЯ</div>
+        <div class="page-header">
+          <h1 class="page-title">Карта базы</h1>
+          <span class="badge-pill">4 × 4</span>
+        </div>
+        <p class="page-subtitle">Выберите сектор, чтобы управлять постройкой.</p>
+
+        <div class="map-panel">
+          <div>
+            <div class="grid-coords-top">
+              <span></span><span>A</span><span>B</span><span>C</span><span>D</span>
+            </div>
+            <div class="grid-rows" id="base-grid"></div>
+          </div>
+
+          <div class="map-inspector">
+            <div class="insp-tag">KROL / БАЗА</div>
+            <div class="insp-sub">ВЫБРАН СЕКТОР</div>
+            <div class="insp-code" id="base-insp-code">B2</div>
+            <div class="insp-name" id="base-insp-name">Цитадель</div>
+            <div class="insp-lvl" id="base-insp-lvl">Уровень 3</div>
+            <div class="insp-view">— ВИД СВЕРХУ</div>
+          </div>
+        </div>
+
+        <div class="sub-stats-bar" style="margin-bottom: 10px;">
+          <span style="color: var(--accent-lime); font-weight: 600;">● Выбранный сектор</span>
+          <span>Патрули на маршруте</span>
+        </div>
+
+        <div class="card">
+          <div class="card-row">
+            <div>
+              <div style="font-size: 16px; font-weight: 700;" id="base-card-title">Цитадель Штаба</div>
+              <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="base-card-sub">Сектор B2 · Уровень 3</div>
+            </div>
+            <span class="badge-pill" id="base-card-hp">🛡️ 410 / 410</span>
+          </div>
+
+          <div class="hp-bar-track">
+            <div class="hp-bar-fill" id="base-hp-bar" style="width: 100%;"></div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button class="btn-lime" id="btn-upgrade-sector" type="button">+ Улучшить (300)</button>
+            <button class="btn-dark" id="btn-repair-sector" type="button">🔧 Ремонт (100)</button>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Данные базы</h2>
+          <span>Казна: <strong id="base-treasury-mirror">4 850</strong></span>
+        </div>
+
+        <div class="card card-row">
+          <span>🪙 Промышленный цех</span>
+          <span style="font-size: 13px; color: var(--text-secondary);" id="base-stat-factory">Уровень 3 ›</span>
+        </div>
+        <div class="card card-row">
+          <span>🔧 Рембаза</span>
+          <span style="font-size: 13px; color: var(--text-secondary);" id="base-stat-repair">Уровень 1 ›</span>
+        </div>
+      </section>
+
+      <!-- 3. ЭКРАН: ШТУРМ -->
+      <section class="screen" id="screen-war">
+        <div class="section-kicker">03 / КЛАНОВАЯ ВОЙНА</div>
+        <div class="page-header">
+          <h1 class="page-title">Штурм</h1>
+          <span class="badge-pill danger">КОМАНДИР</span>
+        </div>
+        <div class="card-row" style="margin-bottom: 12px;">
+          <span style="font-size: 14px; color: var(--text-secondary); font-weight: 600;">[VIBE] Легион Теней</span>
+          <span style="color: var(--accent-amber); font-size: 15px;" id="war-stars">☆ ☆ ☆</span>
+        </div>
+
+        <div class="metrics-3">
+          <div class="metric-box">
+            <div class="metric-label">🕒 Таймер</div>
+            <div class="metric-val" id="war-timer">01:30</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">🎯 Разрушено</div>
+            <div class="metric-val" id="war-destroyed-pct">0%</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">⚡ Командование</div>
+            <div class="metric-val" id="war-cp">6 / 10 ОК</div>
+          </div>
+        </div>
+
+        <div class="map-panel war-theme">
+          <div>
+            <div class="grid-coords-top">
+              <span></span><span>A</span><span>B</span><span>C</span><span>D</span>
+            </div>
+            <div class="grid-rows" id="war-grid"></div>
+          </div>
+
+          <div class="map-inspector">
+            <div class="insp-tag">VIBE / ШТУРМ</div>
+            <div class="insp-sub">ПРИОРИТЕТ</div>
+            <div class="insp-code" id="war-insp-code">B3</div>
+            <div class="insp-name" id="war-insp-name">Генератор</div>
+            <div class="insp-lvl" id="war-insp-sub">Щит штаба</div>
+            <div class="insp-view">— ВИД СВЕРХУ</div>
+          </div>
+        </div>
+
+        <div class="hint-banner" id="war-hint">
+          ⚡ Снесите генератор (B3), чтобы снять щит штаба.
+        </div>
+
+        <div class="section-heading">
+          <h2>Высадка</h2>
+          <span>Выберите отряд → сектор</span>
+        </div>
+
+        <div class="units-grid" id="war-units">
+          <div class="unit-card active" data-unit="infantry">
+            <div style="font-size: 20px;">🪖</div>
+            <div class="unit-card-name">Пехота</div>
+            <div class="unit-card-count" id="unit-cnt-infantry">×16</div>
+          </div>
+          <div class="unit-card" data-unit="tank">
+            <div style="font-size: 20px;">🚜</div>
+            <div class="unit-card-name">Танк</div>
+            <div class="unit-card-count" id="unit-cnt-tank">×5</div>
+          </div>
+          <div class="unit-card" data-unit="pmc">
+            <div style="font-size: 20px;">🦹</div>
+            <div class="unit-card-name">ЧВК</div>
+            <div class="unit-card-count" id="unit-cnt-pmc">×6</div>
+          </div>
+          <div class="unit-card" data-unit="mortar">
+            <div style="font-size: 20px;">💣</div>
+            <div class="unit-card-name">Миномёт</div>
+            <div class="unit-card-count" id="unit-cnt-mortar">×5</div>
+          </div>
+        </div>
+
+        <div class="card card-row" id="btn-war-volley" style="cursor: pointer;">
+          <span>⚡ Приказы штаба (Артзалп · 2 ОК)</span>
+          <span style="font-size: 12px; color: var(--accent-lime); font-weight: 700;">Залп ›</span>
+        </div>
+        <div class="card card-row" id="btn-war-reset" style="cursor: pointer;">
+          <span>🕒 Сбросить тренировочный штурм</span>
+          <span style="font-size: 12px; color: var(--text-secondary);">Новый бой ›</span>
+        </div>
+      </section>
+
+      <!-- 4. ЭКРАН: БОЕВОЙ ПРОПУСК -->
+      <section class="screen" id="screen-pass">
+        <div class="section-kicker">04 / НАГРАДЫ СЕЗОНА</div>
+        <div class="page-header">
+          <h1 class="page-title">Боевой пропуск</h1>
+        </div>
+
+        <div class="bp-hero">
+          <div class="card-row">
+            <div>
+              <div style="font-size: 26px; font-weight: 800;" id="bp-lvl-title">Уровень 4 / 15</div>
+              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;" id="bp-xp-text">440 очков</div>
+            </div>
+            <div style="font-size: 36px;">🎖️</div>
+          </div>
+
+          <div class="hp-bar-track">
+            <div class="hp-bar-fill amber" id="bp-xp-bar" style="width: 40%;"></div>
+          </div>
+
+          <div class="sub-stats-bar">
+            <span id="bp-next-lvl">60 очков до ур. 5</span>
+            <span>Осталось 14 дн. 08 ч.</span>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Награды</h2>
+          <span style="color: var(--accent-amber); font-weight: 700;" id="bp-avail-count">2 доступны</span>
+        </div>
+
+        <div class="bp-tabs">
+          <button class="bp-tab active" data-bptab="free" type="button">🎁 Обычный</button>
+          <button class="bp-tab" data-bptab="vip" type="button">🔒 VIP</button>
+        </div>
+
+        <div class="card" id="bp-rewards-list"></div>
+
+        <button class="btn-amber" id="btn-claim-all-bp" type="button">🎁 Забрать всё</button>
+      </section>
+
+      <!-- 5. ЭКРАН: СОСТАВ КЛАНА -->
+      <section class="screen" id="screen-roster">
+        <div class="section-kicker">05 / СООБЩЕСТВО</div>
+        <div class="page-header">
+          <h1 class="page-title">Состав клана</h1>
+          <span class="badge-pill" id="roster-cap-badge">9 / 16</span>
+        </div>
+        <p class="page-subtitle">Вклад KSC влияет на долю дохода клана.</p>
+
+        <div class="section-heading">
+          <h2>Заявки на вступление</h2>
+          <span id="roster-req-count">2 ожидают</span>
+        </div>
+
+        <div id="roster-requests-list"></div>
+
+        <div class="salary-box">
+          <div class="card-row" style="margin-bottom: 6px;">
+            <span style="font-size: 12px; color: var(--accent-amber); font-weight: 700;">🕒 До начисления зарплаты</span>
+            <span class="badge-pill" style="background: rgba(243,196,107,0.2); color: var(--accent-amber); border: none;">ДЕМО</span>
+          </div>
+          <div style="font-size: 22px; font-weight: 800; margin-bottom: 4px;" id="salary-timer">02 д 14 ч 35 мин</div>
+          <div style="font-size: 12px; color: var(--text-secondary);">Выплаты раз в 7 дней · Доля рассчитывается по вкладу KSC.</div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Вклад участников</h2>
+          <span>По вкладу KSC</span>
+        </div>
+
+        <div id="roster-members-list"></div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="screen-hq" type="button">
+        <span>🏰</span>
+        <span>Штаб</span>
+      </button>
+      <button class="nav-item" data-target="screen-base" type="button">
+        <span>⊞</span>
+        <span>База</span>
+      </button>
+      <button class="nav-item" data-target="screen-war" type="button">
+        <span>🎯</span>
+        <span>Штурм</span>
+      </button>
+      <button class="nav-item" data-target="screen-pass" type="button">
+        <span>🎁</span>
+        <span>Пропуск</span>
+      </button>
+      <button class="nav-item" data-target="screen-roster" type="button">
+        <span>👥</span>
+        <span>Состав</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

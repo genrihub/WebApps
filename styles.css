@@ -1,0 +1,745 @@
+/* Кроля RolePlay — Стили (styles.css) */
+:root {
+  --bg-main: #121419;
+  --bg-card: #1c1f27;
+  --bg-card-hover: #242832;
+  --bg-inner: #15171e;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-active: rgba(221, 250, 120, 0.45);
+  
+  --accent-lime: #ddfa78;
+  --accent-lime-dark: #222a12;
+  --accent-lime-dim: rgba(221, 250, 120, 0.14);
+  
+  --accent-plum: #2a243c;
+  --accent-plum-border: #473a60;
+  --accent-plum-text: #d3c4ff;
+  
+  --accent-amber: #f3c46b;
+  --accent-amber-bg: rgba(243, 196, 107, 0.14);
+  --accent-green: #4ade80;
+  --accent-red: #f87171;
+  
+  --text-primary: #f4f5f7;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  
+  --radius-xl: 18px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: #0b0c0f;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  background-color: var(--bg-main);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background-color: var(--bg-main);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.topbar-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.topbar-btn.icon-only {
+  padding: 6px 10px;
+}
+
+.topbar-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* Screens Container */
+.screens {
+  flex: 1;
+  padding: 14px 16px 96px;
+  overflow-y: auto;
+}
+
+.screen {
+  display: none;
+  animation: fadeIn 0.2s ease;
+}
+
+.screen.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Typography & Headers */
+.section-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--accent-lime);
+  margin-bottom: 4px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.badge-pill {
+  background: var(--accent-lime-dim);
+  color: var(--accent-lime);
+  border: 1px solid rgba(221, 250, 120, 0.25);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.badge-pill.danger {
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--accent-red);
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
+/* Cards */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 10px;
+}
+
+.section-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.section-heading span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Hero Banner (Штаб) */
+.hero-clan {
+  background: linear-gradient(135deg, #2d2541 0%, #1d1a29 100%);
+  border: 1px solid var(--accent-plum-border);
+  border-radius: var(--radius-xl);
+  padding: 16px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.clan-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.clan-tag {
+  background: rgba(211, 196, 255, 0.16);
+  color: var(--accent-plum-text);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.clan-lvl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-plum-text);
+  opacity: 0.85;
+}
+
+.clan-name {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.clan-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-lime);
+  margin-bottom: 4px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-lime);
+}
+
+.clan-role {
+  font-size: 12px;
+  color: var(--accent-plum-text);
+  opacity: 0.75;
+}
+
+.rabbit-frame {
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Metrics Grid */
+.metrics-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.metric-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 11px 10px;
+}
+
+.metric-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.metric-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sub-stats-bar {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 2px 4px 4px;
+}
+
+/* Buttons */
+.btn-lime {
+  width: 100%;
+  background: var(--accent-lime);
+  color: var(--accent-lime-dark);
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.btn-lime:active {
+  transform: scale(0.98);
+}
+
+.btn-lime:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-dark {
+  background: var(--bg-inner);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.btn-dark:active {
+  transform: scale(0.97);
+}
+
+.btn-amber {
+  width: 100%;
+  background: var(--accent-amber);
+  color: #261b07;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-amber:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.deposit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Tactical 4x4 Grid (База и Штурм) */
+.map-panel {
+  background: #171c1b;
+  border: 1px solid rgba(221, 250, 120, 0.16);
+  border-radius: var(--radius-xl);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr 118px;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.map-panel.war-theme {
+  background: #1d181e;
+  border-color: rgba(248, 113, 113, 0.2);
+}
+
+.grid-coords-top {
+  display: grid;
+  grid-template-columns: 16px repeat(4, 1fr);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.grid-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.grid-row {
+  display: grid;
+  grid-template-columns: 16px repeat(4, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+
+.row-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cell {
+  aspect-ratio: 1 / 1;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.cell.empty::after {
+  content: "+";
+  color: rgba(255, 255, 255, 0.18);
+  font-size: 13px;
+}
+
+.cell.selected {
+  border: 1.5px solid var(--accent-lime);
+  background: rgba(221, 250, 120, 0.12);
+  box-shadow: 0 0 12px rgba(221, 250, 120, 0.2);
+}
+
+.cell.destroyed {
+  opacity: 0.35;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.map-inspector {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  padding-left: 12px;
+}
+
+.insp-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.insp-sub {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.insp-code {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--accent-lime);
+  line-height: 1.05;
+  margin: 2px 0 6px;
+}
+
+.insp-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.insp-lvl {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.insp-view {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-lime);
+}
+
+/* Progress Bars */
+.hp-bar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.hp-bar-fill {
+  height: 100%;
+  background: var(--accent-lime);
+  border-radius: 4px;
+  transition: width 0.25s ease;
+}
+
+.hp-bar-fill.amber {
+  background: var(--accent-amber);
+}
+
+/* War Units (Штурм) */
+.hint-banner {
+  background: rgba(221, 250, 120, 0.12);
+  border: 1px solid rgba(221, 250, 120, 0.28);
+  color: var(--accent-lime);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.units-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.unit-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 10px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.unit-card.active {
+  background: rgba(221, 250, 120, 0.13);
+  border-color: var(--accent-lime);
+}
+
+.unit-card-name {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.unit-card-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.unit-card.active .unit-card-count {
+  color: var(--accent-lime);
+}
+
+/* Battle Pass */
+.bp-hero {
+  background: linear-gradient(135deg, #32241f 0%, #1d191b 100%);
+  border: 1px solid rgba(243, 196, 107, 0.3);
+  border-radius: var(--radius-xl);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.bp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+  margin-bottom: 12px;
+}
+
+.bp-tab {
+  padding: 9px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bp-tab.active {
+  background: rgba(243, 196, 107, 0.18);
+  color: var(--accent-amber);
+  border: 1px solid rgba(243, 196, 107, 0.35);
+}
+
+.reward-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.reward-row.ready {
+  border-color: rgba(243, 196, 107, 0.45);
+}
+
+.reward-status-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+
+.reward-status-btn.claimed {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--accent-green);
+}
+
+.reward-status-btn.ready {
+  background: var(--accent-amber);
+  color: #261b07;
+}
+
+.reward-status-btn.locked {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+
+/* Roster (Состав) */
+.salary-box {
+  background: linear-gradient(135deg, #2d231b 0%, #1c1b20 100%);
+  border: 1px solid rgba(243, 196, 107, 0.28);
+  border-radius: var(--radius-xl);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.rank-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-inner);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  max-width: 430px;
+  background: rgba(18, 20, 25, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px 8px 12px;
+  z-index: 40;
+}
+
+.nav-item {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-item.active {
+  background: var(--accent-lime-dim);
+  color: var(--accent-lime);
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  background: #252934;
+  color: var(--text-primary);
+  border: 1px solid var(--accent-lime);
+  padding: 9px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s ease;
+  z-index: 60;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

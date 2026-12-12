@@ -1,634 +1,134 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Кроля Crash</title>
-<script>document.write('<scr'+'ipt src="https://telegram.org' + '/js/telegram-web-app.js"></scr'+'ipt>');</script>
-<style>
-:root{
-  --bg:#070a10;--card:#101522;--card2:#161d2f;--border:#222c44;
-  --text:#f0f6fc;--muted:#7d8590;--green:#2ea043;--green-glow:rgba(46,160,67,.35);
-  --red:#f85149;--red-glow:rgba(248,81,73,.35);--gold:#f2cc60;--blue:#2f81f7;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;padding:12px;background:radial-gradient(circle at top,#111829 0%,var(--bg) 70%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;min-height:100vh}
-.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:rgba(22,29,47,.96);backdrop-filter:blur(10px);border:1px solid var(--border);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:999;opacity:0;transition:all .28s cubic-bezier(.2,.8,.2,1);max-width:92%;text-align:center;pointer-events:none}
-.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-.toast.err{border-color:var(--red);color:#ffa198;background:rgba(45,16,20,.96)}
-.toast.ok{border-color:var(--green);color:#7ee787;background:rgba(14,38,22,.96)}
-.top-bar,.controls,.feed{background:linear-gradient(180deg,rgba(22,29,47,.85) 0%,rgba(16,21,34,.95) 100%);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.bal{font-size:17px;font-weight:900;color:#3fb950;text-shadow:0 0 12px rgba(63,185,80,.3)}
-.snd-btn{background:var(--card2);border:1px solid var(--border);color:#fff;width:36px;height:36px;border-radius:10px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.snd-btn:active{transform:scale(.94)}
-.hist-bar{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;min-height:26px;align-items:center}
-.hist-pill{padding:4px 10px;border-radius:9px;font-size:11px;font-weight:800;background:var(--card);border:1px solid var(--border);letter-spacing:.3px}
-.h-low{color:#ff7b72;border-color:rgba(248,81,73,.35);background:rgba(248,81,73,.08)}
-.h-mid{color:#56d364;border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.08)}
-.h-high{color:var(--gold);border-color:rgba(242,204,96,.45);background:rgba(242,204,96,.1)}
-.stage{position:relative;height:225px;background:radial-gradient(circle at 50% 90%,#17243d 0%,#0b0f19 100%);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:10px;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
-canvas{width:100%;height:100%;display:block}
-.mult-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.mult-val{font-size:50px;font-weight:900;letter-spacing:-1.5px;text-shadow:0 4px 24px rgba(0,0,0,.8);transition:color .15s}
-.mult-sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(7,10,16,.65);border:1px solid rgba(255,255,255,.08)}
-.cd-wrap{width:170px;height:6px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;margin-top:8px;display:none}
-.cd-fill{height:100%;background:linear-gradient(90deg,#f2cc60,#ff9f1c);width:100%;transition:width .15s linear}
-.rabbit{position:absolute;font-size:36px;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.75));transition:transform .1s ease-out}
-input{width:100%;background:#080b12;border:1px solid var(--border);color:#fff;padding:11px 14px;border-radius:11px;font-size:16px;font-weight:800;outline:none;margin-bottom:8px;transition:border-color .2s}
-input:focus{border-color:var(--blue)}
-.quick-btns{display:flex;gap:6px;margin-bottom:10px}
-.q-btn{flex:1;background:var(--card2);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;transition:transform .08s,background .15s}
-.q-btn:active{transform:scale(.95);background:#222c44}
-.main-btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;letter-spacing:.3px;transition:transform .08s,opacity .15s}
-.main-btn:active:not(:disabled){transform:scale(.98)}
-.btn-blue{background:linear-gradient(135deg,#388bfd,#1f6feb);box-shadow:0 4px 16px rgba(31,111,235,.35)}
-.btn-green{background:linear-gradient(135deg,#3fb950,#238636);box-shadow:0 4px 16px var(--green-glow)}
-.btn-red{background:linear-gradient(135deg,#f85149,#da3633);box-shadow:0 4px 16px var(--red-glow)}
-.btn-gold{background:linear-gradient(135deg,#e3b341,#b07d14);box-shadow:0 4px 16px rgba(210,153,34,.35)}
-.btn-disabled{background:#1b2234;color:#6e7681;border:1px solid var(--border);cursor:not-allowed;box-shadow:none}
-.bet-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid rgba(255,255,255,.04);margin-top:6px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RABBIT RUSH — Аркада · Краш</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="rush.css?v=6" />
 </head>
 <body>
-<div id="toastBox" class="toast"></div>
-<div class="top-bar">
-  <div><div style="font-size:11px;color:var(--muted)">💰 Баланс</div><div class="bal"><span id="balVal">0</span> монет</div></div>
-  <div style="display:flex;align-items:center;gap:10px">
-    <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">👤 Игрок</div><div style="font-weight:800" id="playerName">Загрузка...</div></div>
-    <button id="sndBtn" class="snd-btn" onclick="toggleSound()" title="Звук">🔊</button>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="game-header">
+      <div class="brand-wrap">
+        <div class="brand-icon" id="user-avatar-box" style="overflow: hidden; padding: 0; position: relative;">
+          <img id="user-avatar-img" src="./rabbit.svg" alt="Профиль" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+        </div>
+        <div>
+          <div class="brand-title" id="header-title">RABBIT RUSH</div>
+          <div class="brand-sub" id="header-sub">АРКАДА · КРАШ</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="sound-btn" id="btn-sound-toggle" type="button" title="Звук">🔊</button>
+        <div class="balance-card">
+          <div class="balance-label">БАЛАНС 🪙</div>
+          <div class="balance-val" id="balance-val">1280,76</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Arena Card -->
+    <section class="arena-card" id="arena-card">
+      <div class="arena-top">
+        <div class="status-pill" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">РАУНД ИДЁТ</span>
+        </div>
+        <div class="round-id" id="round-id">РАУНД #8845</div>
+      </div>
+
+      <div class="arena-stage">
+        <!-- SVG Grid & Curve -->
+        <svg class="grid-svg" viewBox="0 0 360 185" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" id="grad-stop-top" stop-color="#ddfa78" stop-opacity="0.28" />
+              <stop offset="100%" id="grad-stop-bot" stop-color="#ddfa78" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="35" x2="360" y2="35" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="0" y1="80" x2="360" y2="80" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="0" y1="125" x2="360" y2="125" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="0" y1="170" x2="360" y2="170" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+          <line x1="72" y1="0" x2="72" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+          <line x1="144" y1="0" x2="144" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+          <line x1="216" y1="0" x2="216" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+          <line x1="288" y1="0" x2="288" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+
+          <path id="curve-area" d="M 10 170 Q 10 170 10 170 L 10 170 Z" fill="url(#curveGrad)" />
+          <path id="curve-line" d="M 10 170 Q 10 170 10 170" fill="none" stroke="#ddfa78" stroke-width="3.5" stroke-linecap="round" />
+          <circle id="curve-dot" cx="10" cy="170" r="5" fill="#ddfa78" />
+        </svg>
+
+        <!-- Multiplier Readout -->
+        <div class="mult-overlay">
+          <div class="mult-kicker">КОЭФФИЦИЕНТ</div>
+          <div class="mult-value" id="mult-value">1,00×</div>
+          <div class="mult-sub" id="mult-sub">Ставки закрыты</div>
+        </div>
+
+        <!-- Cyber Rabbit Sprite -->
+        <div class="runner-sprite running" id="runner-sprite">
+          <img id="runner-img" src="./rabbit.svg" alt="Rabbit Runner" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
+        </div>
+      </div>
+
+      <div class="time-axis">
+        <span>0 С</span>
+        <span>2 С</span>
+        <span>4 С</span>
+        <span>6 С</span>
+        <span>8 С</span>
+      </div>
+    </section>
+
+    <!-- History Row -->
+    <section class="history-block">
+      <div class="history-label">ПОСЛЕДНИЕ РАУНДЫ</div>
+      <div class="history-row" id="history-row"></div>
+    </section>
+
+    <!-- Bet Controls -->
+    <section class="bet-card">
+      <div class="bet-header">
+        <span class="bet-title">Сумма ставки</span>
+        <span class="demo-tag">🪙</span>
+      </div>
+
+      <div class="stepper-box">
+        <button class="step-btn" id="btn-bet-minus" type="button">−</button>
+        <input class="bet-input" id="bet-input" type="text" value="10,00" inputmode="decimal" />
+        <button class="step-btn" id="btn-bet-plus" type="button">+</button>
+      </div>
+
+      <div class="presets-grid" id="presets-grid">
+        <button class="preset-btn" data-mult="0.5" type="button">×0.5</button>
+        <button class="preset-btn" data-mult="2" type="button">×2</button>
+        <button class="preset-btn" data-mult="3" type="button">×3</button>
+        <button class="preset-btn" data-mult="5" type="button">×5</button>
+      </div>
+
+      <div class="auto-row">
+        <div>
+          <div class="auto-title">Автовывод</div>
+          <div class="auto-sub">Забрать выигрыш при достижении</div>
+        </div>
+        <div class="auto-controls">
+          <input class="auto-mult-input" id="auto-mult-input" type="text" value="2×" />
+          <label class="switch">
+            <input type="checkbox" id="auto-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <button class="action-btn lime" id="main-action-btn" type="button">Ставка на следующий раунд</button>
+    </section>
   </div>
-</div>
-<div class="hist-bar" id="histBar"></div>
-<div class="stage">
-  <canvas id="graphCanvas"></canvas>
-  <div class="mult-overlay">
-    <div class="mult-val" id="multText">x1.00</div>
-    <div class="mult-sub" id="phaseText" style="color:var(--gold)">Ожидание ставок</div>
-    <div class="cd-wrap" id="cdWrap"><div class="cd-fill" id="cdFill"></div></div>
-  </div>
-</div>
-<div class="controls">
-  <div id="betControls">
-    <input type="number" id="betInput" value="50" min="10" placeholder="Сумма ставки">
-    <div class="quick-btns">
-      <button class="q-btn" onclick="multBet(0.5)">×0.5</button>
-      <button class="q-btn" onclick="multBet(2)">×2</button>
-      <button class="q-btn" onclick="multBet(3)">×3</button>
-      <button class="q-btn" onclick="multBet(5)">×5</button>
-    </div>
-  </div>
-  <button id="actionBtn" class="main-btn btn-blue" onclick="handleAction()">🚀 Поставить ставку</button>
-</div>
-<div class="feed">
-  <div style="font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px">📊 Ставки стола (<span id="playersCnt">0</span>)</div>
-  <div id="betsList"></div>
-</div>
-<script>
-const tg = window.Telegram ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); }
 
-const qParams = new URLSearchParams(window.location.search);
-let apiBase = (qParams.get('api') || '').replace(/\/+$/, '');
-let apiBase2 = (qParams.get('api2') || '').replace(/\/+$/, '');
-const uidParam = qParams.get('uid') || '';
-const sigParam = qParams.get('sig') || '';
-
-(function() {
-  const origFetch = window.fetch.bind(window);
-    async function pullFreshGateways() {
-    try {
-      const ghUrl = ['https://' + 'api.' + 'github.com', 'repos', 'genrihub', 'WebApps', 'contents', 'gateways.json'].join('/');
-      const r = await origFetch(`${ghUrl}?ref=main&t=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok) {
-        const meta = await r.json();
-        const g = meta.content ? JSON.parse(atob(meta.content.replace(/\s/g, ''))) : meta;
-        if (g.api) apiBase = g.api.replace(/\/+$/, '');
-        if (g.api2) apiBase2 = g.api2.replace(/\/+$/, '');
-        return true;
-      }
-    } catch (e) {}
-    return false;
-  }
-
-
-  window.fetch = async function(input, init) {
-    const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-    if (!urlStr.includes('/api/')) return origFetch(input, init);
-    const makeUrl = (base) => urlStr.replace(/^https?:\/\/[^/]+/, base);
-    const list = [apiBase, apiBase2].filter(Boolean);
-
-    for (let i = 0; i < list.length; i++) {
-      try {
-        const ctrl = new AbortController();
-        const tmr = setTimeout(() => ctrl.abort(), 3000);
-        const res = await origFetch(makeUrl(list[i]), { ...init, signal: ctrl.signal });
-        clearTimeout(tmr);
-        if ((res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
-          if (i > 0) apiBase = list[i];
-          return res;
-        }
-      } catch (e) {}
-    }
-
-    if (await pullFreshGateways()) {
-      for (const base of [apiBase, apiBase2].filter(Boolean)) {
-        try {
-          const res = await origFetch(makeUrl(base), init);
-          if ((res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
-            apiBase = base;
-            return res;
-          }
-        } catch (e) {}
-      }
-    }
-    return origFetch(input, init);
-  };
-})();
-const authQuery = `init_data=${encodeURIComponent(tg?.initData || '')}&uid=${encodeURIComponent(uidParam)}&sig=${encodeURIComponent(sigParam)}`;
-
-let state = null;
-let isBusy = false;
-let toastTimer = null;
-
-function showToast(msg, type = 'err') {
-  const el = document.getElementById('toastBox');
-  el.textContent = msg;
-  el.className = `toast show ${type}`;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
-}
-
-function multBet(factor) {
-  const inp = document.getElementById('betInput');
-  let val = Math.floor((Number(inp.value) || 50) * factor);
-  if (state && state.balance > 0) val = Math.min(val, state.balance);
-  inp.value = Math.max(10, val);
-}
-
-let soundEnabled = localStorage.getItem('crash_snd') !== '0';
-const CrashAudio = (function() {
-  let ctx = null, flyOsc = null, flyGain = null, noiseNode = null, noiseGain = null;
-  function ensureCtx() {
-    if (!soundEnabled) return null;
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return ctx;
-  }
-  function startFlight() {
-    const c = ensureCtx();
-    if (!c || flyOsc) return;
-    try {
-      flyOsc = c.createOscillator();
-      flyGain = c.createGain();
-      flyOsc.type = 'triangle';
-      flyOsc.frequency.setValueAtTime(140, c.currentTime);
-      flyGain.gain.setValueAtTime(0.04, c.currentTime);
-      flyOsc.connect(flyGain);
-      flyGain.connect(c.destination);
-      flyOsc.start();
-
-      const bufSize = c.sampleRate * 2;
-      const buf = c.createBuffer(1, bufSize, c.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-      noiseNode = c.createBufferSource();
-      noiseNode.buffer = buf;
-      noiseNode.loop = true;
-      const filter = c.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 320;
-      noiseGain = c.createGain();
-      noiseGain.gain.setValueAtTime(0.035, c.currentTime);
-      noiseNode.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(c.destination);
-      noiseNode.start();
-    } catch (e) {}
-  }
-  function updateFlight(mult) {
-    if (!ctx || !flyOsc || !soundEnabled) return;
-    try {
-      const freq = Math.min(920, 140 + Math.log(Math.max(1, mult)) * 210);
-      flyOsc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.05);
-    } catch (e) {}
-  }
-  function stopFlight() {
-    try { if (flyOsc) { flyOsc.stop(); flyOsc.disconnect(); } } catch (e) {}
-    try { if (noiseNode) { noiseNode.stop(); noiseNode.disconnect(); } } catch (e) {}
-    flyOsc = null; flyGain = null; noiseNode = null; noiseGain = null;
-  }
-  function playCrash() {
-    stopFlight();
-    const c = ensureCtx();
-    if (!c) return;
-    try {
-      const now = c.currentTime;
-      const bufSize = Math.floor(c.sampleRate * 0.65);
-      const buf = c.createBuffer(1, bufSize, c.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.18));
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(480, now);
-      lp.frequency.exponentialRampToValueAtTime(60, now + 0.6);
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.28, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
-      src.connect(lp); lp.connect(g); g.connect(c.destination);
-      src.start(now);
-
-      const sub = c.createOscillator();
-      const subG = c.createGain();
-      sub.type = 'sawtooth';
-      sub.frequency.setValueAtTime(110, now);
-      sub.frequency.exponentialRampToValueAtTime(28, now + 0.45);
-      subG.gain.setValueAtTime(0.22, now);
-      subG.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-      sub.connect(subG); subG.connect(c.destination);
-      sub.start(now); sub.stop(now + 0.5);
-    } catch (e) {}
-  }
-  function playWin() {
-    const c = ensureCtx();
-    if (!c) return;
-    try {
-      const now = c.currentTime;
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-        const osc = c.createOscillator();
-        const g = c.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + idx * 0.06);
-        g.gain.setValueAtTime(0.11, now + idx * 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.28);
-        osc.connect(g); g.connect(c.destination);
-        osc.start(now + idx * 0.06);
-        osc.stop(now + idx * 0.06 + 0.3);
-      });
-    } catch (e) {}
-  }
-  return { ensureCtx, startFlight, updateFlight, stopFlight, playCrash, playWin };
-})();
-
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  localStorage.setItem('crash_snd', soundEnabled ? '1' : '0');
-  document.getElementById('sndBtn').textContent = soundEnabled ? '🔊' : '🔇';
-  if (!soundEnabled) CrashAudio.stopFlight();
-  else CrashAudio.ensureCtx();
-}
-document.getElementById('sndBtn').textContent = soundEnabled ? '🔊' : '🔇';
-document.addEventListener('pointerdown', () => CrashAudio.ensureCtx(), { once: true });
-
-async function apiCall(endpoint, bodyObj) {
-  CrashAudio.ensureCtx();
-  if (!apiBase) return showToast('Ошибка: не передан адрес сервера бота');
-  isBusy = true;
-  try {
-    const resp = await fetch(`${apiBase}${endpoint}?${authQuery}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'X-Pinggy-No-Screen': 'true' },
-      body: JSON.stringify(bodyObj || {})
-    });
-    const data = await resp.json();
-    if (!resp.ok) {
-      showToast(data.error || 'Ошибка запроса');
-      return;
-    }
-    if (endpoint.includes('cashout') && data.my_bet && data.my_bet.win > 0) {
-      CrashAudio.playWin();
-      showToast(`🎉 Вы забрали +${data.my_bet.win} монет!`, 'ok');
-    } else if (endpoint.includes('cancel')) {
-      showToast('↩️ Ставка отменена, монеты возвращены', 'ok');
-    }
-    updateUI(data);
-  } catch (e) {
-    showToast('Нет связи с сервером бота');
-  } finally {
-    isBusy = false;
-  }
-}
-
-async function handleAction() {
-  if (!state || isBusy) return;
-  const st = state.status;
-  const my = state.my_bet;
-  if (st === 'betting' || (st === 'countdown' && !my)) {
-    const amount = Math.floor(Number(document.getElementById('betInput').value) || 0);
-    await apiCall('/api/crash/bet', { amount });
-  } else if (st === 'countdown' && my) {
-    await apiCall('/api/crash/cancel', {});
-  } else if (st === 'flying' && my && my.status === 'playing') {
-    await apiCall('/api/crash/cashout', {});
-  } else if (st === 'crashed') {
-    await apiCall('/api/crash/next', {});
-  }
-}
-let prevStatus = '';
-let displayMult = 1.00;
-let targetMult = 1.00;
-let lastSyncTs = performance.now();
-let particles = [];
-const stars = Array.from({ length: 28 }, (_, i) => ({
-  x: (i * 73) % 100 / 100,
-  y: (i * 41) % 100 / 100,
-  r: (i % 2) + 1,
-  sp: 0.15 + (i % 4) * 0.08
-}));
-
-function spawnExplosion(x, y) {
-  particles = [];
-  const colors = ['#ff7b72', '#f0b90b', '#ff9f1c', '#ffffff', '#f85149'];
-  for (let i = 0; i < 42; i++) {
-    const ang = (Math.PI * 2 * i) / 42 + Math.random() * 0.3;
-    const spd = 1.8 + Math.random() * 5.2;
-    particles.push({
-      x, y,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd,
-      life: 1.0,
-      decay: 0.018 + Math.random() * 0.02,
-      size: 2.5 + Math.random() * 4,
-      color: colors[i % colors.length]
-    });
-  }
-}
-
-function drawRabbitRocket(ctx, x, y, angleRad, isFlying, tick) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angleRad);
-
-  if (isFlying) {
-    const flameLen = 22 + Math.sin(tick * 0.45) * 7 + Math.random() * 5;
-    const fGrad = ctx.createLinearGradient(-18, 0, -18 - flameLen, 0);
-    fGrad.addColorStop(0, '#ffffff');
-    fGrad.addColorStop(0.3, '#ffdf5d');
-    fGrad.addColorStop(0.7, '#ff6b2b');
-    fGrad.addColorStop(1, 'rgba(248,81,73,0)');
-    ctx.fillStyle = fGrad;
-    ctx.beginPath();
-    ctx.moveTo(-16, -6);
-    ctx.quadraticCurveTo(-18 - flameLen * 0.6, -9, -18 - flameLen, 0);
-    ctx.quadraticCurveTo(-18 - flameLen * 0.6, 9, -16, 6);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.fillStyle = '#e5534b';
-  ctx.beginPath();
-  ctx.moveTo(-10, -8); ctx.lineTo(-20, -17); ctx.lineTo(-17, -6); ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-10, 8); ctx.lineTo(-20, 17); ctx.lineTo(-17, 6); ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#484f58';
-  ctx.fillRect(-19, -5, 5, 10);
-
-  const bodyGrad = ctx.createLinearGradient(0, -11, 0, 11);
-  bodyGrad.addColorStop(0, '#f0f6fc');
-  bodyGrad.addColorStop(0.5, '#c9d1d9');
-  bodyGrad.addColorStop(1, '#8b949e');
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.ellipse(2, 0, 22, 10.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#f85149';
-  ctx.beginPath();
-  ctx.moveTo(15, -7.8);
-  ctx.quadraticCurveTo(28, 0, 15, 7.8);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#f0b90b';
-  ctx.fillRect(-6, -10, 3.5, 20);
-
-  ctx.fillStyle = '#16243e';
-  ctx.beginPath();
-  ctx.arc(4, 0, 7.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#f0b90b';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.ellipse(2.5, -5.5, 1.5, 3.8, -0.2, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(5.5, -5.5, 1.5, 3.8, 0.2, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(4, 0.5, 4.3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#388bfd';
-  ctx.fillRect(1.5, -1.2, 5.5, 2.2);
-  ctx.fillStyle = '#ff7b72';
-  ctx.beginPath(); ctx.arc(6.5, 1.5, 1.1, 0, Math.PI * 2); ctx.fill();
-
-  ctx.restore();
-}
-function renderFrame(nowTs) {
-  requestAnimationFrame(renderFrame);
-  const canvas = document.getElementById('graphCanvas');
-  const rect = canvas.getBoundingClientRect();
-  if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
-    canvas.width = Math.floor(rect.width);
-    canvas.height = Math.floor(rect.height);
-  }
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  const st = state ? state.status : 'betting';
-  const tick = nowTs * 0.06;
-
-  stars.forEach(s => {
-    if (st === 'flying') {
-      s.x -= s.sp * 0.012;
-      if (s.x < 0) s.x = 1;
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.beginPath();
-    ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 5; i++) {
-    ctx.beginPath(); ctx.moveTo(0, (h / 5) * i); ctx.lineTo(w, (h / 5) * i); ctx.stroke();
-  }
-
-  if (st === 'flying') {
-    const dt = Math.min(0.6, (nowTs - lastSyncTs) / 1000);
-    const predMult = targetMult + dt * (0.18 + 0.12 * Math.sqrt(Math.max(0, targetMult - 1)));
-    displayMult += (predMult - displayMult) * 0.18;
-    CrashAudio.updateFlight(displayMult);
-
-    const multEl = document.getElementById('multText');
-    multEl.textContent = `x${displayMult.toFixed(2)}`;
-    if (state && state.my_bet && state.my_bet.status === 'playing') {
-      const potWin = Math.floor(state.my_bet.amount * displayMult);
-      document.getElementById('actionBtn').textContent = `💰 Забрать ${potWin} монет`;
-    }
-  } else {
-    displayMult = targetMult;
-  }
-
-  if (st === 'betting' || st === 'countdown') {
-    const bob = Math.sin(tick * 0.12) * 3;
-    drawRabbitRocket(ctx, 42, h - 32 + bob, -0.45, st === 'countdown', tick);
-    return;
-  }
-
-  const progress = Math.min(1, Math.log(Math.max(1, displayMult)) / Math.log(12));
-  const endX = 36 + progress * (w - 86);
-  const endY = h - 30 - Math.pow(progress, 1.32) * (h - 74);
-
-  const grad = ctx.createLinearGradient(0, h, endX, endY);
-  if (st === 'crashed') {
-    grad.addColorStop(0, 'rgba(248, 81, 73, 0.04)');
-    grad.addColorStop(1, 'rgba(248, 81, 73, 0.34)');
-    ctx.strokeStyle = '#f85149';
-  } else {
-    grad.addColorStop(0, 'rgba(63, 185, 80, 0.05)');
-    grad.addColorStop(1, 'rgba(63, 185, 80, 0.36)');
-    ctx.strokeStyle = '#3fb950';
-  }
-
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(24, h - 24);
-  ctx.quadraticCurveTo(endX * 0.52, h - 24, endX, endY);
-  ctx.stroke();
-
-  ctx.lineTo(endX, h);
-  ctx.lineTo(24, h);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  if (st === 'flying') {
-    const angle = -0.25 - progress * 0.55;
-    drawRabbitRocket(ctx, endX, endY, angle, true, tick);
-  } else if (st === 'crashed') {
-    particles.forEach(p => {
-      if (p.life <= 0) return;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.08;
-      p.life -= p.decay;
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-  }
-}
-requestAnimationFrame(renderFrame);
-function updateUI(data) {
-  const st = data.status;
-  if (st !== prevStatus) {
-    if (st === 'flying') {
-      displayMult = Number(data.mult) || 1.0;
-      CrashAudio.startFlight();
-    } else if (st === 'crashed') {
-      CrashAudio.playCrash();
-      const canvas = document.getElementById('graphCanvas');
-      const progress = Math.min(1, Math.log(Math.max(1, Number(data.mult))) / Math.log(12));
-      const ex = 36 + progress * (canvas.width - 86);
-      const ey = canvas.height - 30 - Math.pow(progress, 1.32) * (canvas.height - 74);
-      spawnExplosion(ex, ey);
-    } else {
-      CrashAudio.stopFlight();
-    }
-    prevStatus = st;
-  }
-
-  state = data;
-  targetMult = Number(data.mult) || 1.0;
-  lastSyncTs = performance.now();
-
-  document.getElementById('balVal').textContent = data.balance;
-  document.getElementById('playerName').textContent = data.player_name;
-
-  document.getElementById('histBar').innerHTML = (data.history || Array.of()).map(v => {
-    const cls = v < 1.5 ? 'h-low' : (v < 3.0 ? 'h-mid' : 'h-high');
-    return `<div class="hist-pill ${cls}">x${Number(v).toFixed(2)}</div>`;
-  }).join('');
-
-  const multEl = document.getElementById('multText');
-  const phaseEl = document.getElementById('phaseText');
-  const cdWrap = document.getElementById('cdWrap');
-  const cdFill = document.getElementById('cdFill');
-  const btn = document.getElementById('actionBtn');
-  const betCtrls = document.getElementById('betControls');
-  const my = data.my_bet;
-
-  cdWrap.style.display = 'none';
-
-  if (st === 'betting') {
-    multEl.textContent = 'x1.00';
-    multEl.style.color = '#f0f6fc'; phaseEl.textContent = '⏳ Ожидание ставок'; phaseEl.style.color = 'var(--gold)';
-    betCtrls.style.display = 'block'; btn.disabled = false; btn.className = 'main-btn btn-blue'; btn.textContent = '🚀 Поставить ставку';
-  } else if (st === 'countdown') {
-    multEl.textContent = 'x1.00';
-    multEl.style.color = 'var(--gold)'; phaseEl.textContent = `🔥 Взлёт через ${Number(data.countdown_left).toFixed(1)} сек.`; phaseEl.style.color = 'var(--gold)';
-    cdWrap.style.display = 'block'; cdFill.style.width = `${Math.min(100, (data.countdown_left / 10) * 100)}%`;
-    if (!my) {
-      betCtrls.style.display = 'block'; btn.disabled = false; btn.className = 'main-btn btn-blue'; btn.textContent = '🚀 Успеть поставить';
-    } else {
-      betCtrls.style.display = 'none'; btn.disabled = false; btn.className = 'main-btn btn-red'; btn.textContent = `↩️ Отменить ставку (${my.amount} монет)`;
-    }
-  } else if (st === 'flying') {
-    betCtrls.style.display = 'none'; multEl.style.color = '#56d364'; phaseEl.textContent = '🚀 Кролик на ракете!'; phaseEl.style.color = '#56d364';
-    if (my && my.status === 'playing') {
-      const potWin = Math.floor(my.amount * displayMult);
-      btn.disabled = false; btn.className = 'main-btn btn-green'; btn.textContent = `💰 Забрать ${potWin} монет`;
-    } else if (my && my.status === 'won') {
-      btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = `✅ Вы забрали +${my.win} монет (x${my.cashout_mult})`;
-    } else {
-      btn.disabled = true; btn.className = 'main-btn btn-disabled'; btn.textContent = '⏳ Идёт раунд...';
-    }
-  } else if (st === 'crashed') {
-    multEl.textContent = `x${Number(data.mult).toFixed(2)}`;
-    betCtrls.style.display = 'none'; multEl.style.color = '#ff7b72'; phaseEl.textContent = '💥 РАКЕТА ВЗОРВАЛАСЬ!'; phaseEl.style.color = '#ff7b72';
-    btn.disabled = false; btn.className = 'main-btn btn-gold'; btn.textContent = '🔄 Новый раунд';
-  }
-
-  const feed = data.feed || Array.of();
-  document.getElementById('playersCnt').textContent = feed.length;
-  document.getElementById('betsList').innerHTML = feed.length === 0
-    ? '<div style="color:var(--muted);padding:10px 0;font-size:12px">Пока никто не поставил. Будьте первым!</div>'
-    : feed.map(b => {
-        let badge = `<span style="color:var(--gold);font-weight:800">В игре</span>`;
-        if (b.status === 'won') badge = `<span style="color:#56d364;font-weight:800">+${b.win} (x${b.cashout_mult})</span>`;
-        if (b.status === 'lost') badge = `<span style="color:#ff7b72;font-weight:800">Сгорела</span>`;
-        return `<div class="bet-item"><span><b>${b.name}</b> • ${b.amount} монет</span>${badge}</div>`;
-      }).join('');
-}
-
-async function silentPoll() {
-  if (!apiBase || isBusy) return;
-  try {
-    const r = await fetch(`${apiBase}/api/crash/state?${authQuery}`, {
-      headers: { 'X-Pinggy-No-Screen': 'true' }
-    });
-    if (r.ok) updateUI(await r.json());
-  } catch (e) {}
-}
-
-async function loopCrashPoll() {
-  await silentPoll();
-  setTimeout(loopCrashPoll, 350);
-}
-loopCrashPoll();
-</script>
-
+  <script src="rush.js?v=6"></script>
 </body>
 </html>
