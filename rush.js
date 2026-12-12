@@ -4,7 +4,7 @@
     try { tg.ready(); tg.expand(); } catch (_) {}
   }
 
-  const STORAGE_KEY = "krolya_rabbit_rush_v7";
+  const STORAGE_KEY = "krolya_rabbit_rush_v9";
   const DEFAULT_STATE = {
     balance: 1000.0,
     bet: 10.0,
@@ -35,7 +35,6 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
-  // Точные ID из твоего index.html
   const elAvatarImg = document.getElementById("user-avatar-img");
   const elHeaderSub = document.getElementById("header-sub");
   const elSoundBtn = document.getElementById("btn-sound-toggle");
@@ -68,6 +67,43 @@
   const SIG_PARAM = qs.get("sig") || "";
   const INIT_DATA = (tg && tg.initData) || "";
   const IS_ONLINE = Boolean(API_PRIMARY && (INIT_DATA || (UID_PARAM && SIG_PARAM)));
+
+  // Тост-уведомления об ошибках и событиях
+  const toastEl = document.createElement("div");
+  toastEl.style.cssText = [
+    "position:fixed",
+    "top:16px",
+    "left:50%",
+    "transform:translateX(-50%) translateY(-20px)",
+    "background:#232732",
+    "color:#f5f6f8",
+    "border:1px solid #f87171",
+    "padding:10px 16px",
+    "border-radius:14px",
+    "font-size:13px",
+    "font-weight:700",
+    "z-index:9999",
+    "opacity:0",
+    "pointer-events:none",
+    "transition:all 0.22s ease",
+    "max-width:90%",
+    "text-align:center",
+    "box-shadow:0 8px 24px rgba(0,0,0,0.55)"
+  ].join(";");
+  document.body.appendChild(toastEl);
+
+  let toastTimer = null;
+  function showToast(msg, type = "error") {
+    toastEl.textContent = msg;
+    toastEl.style.borderColor = type === "win" ? "#4ade80" : (type === "info" ? "#ddfa78" : "#f87171");
+    toastEl.style.opacity = "1";
+    toastEl.style.transform = "translateX(-50%) translateY(0)";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.style.opacity = "0";
+      toastEl.style.transform = "translateX(-50%) translateY(-20px)";
+    }, 2600);
+  }
 
   // Звуки Web Audio API
   let audioCtx = null;
@@ -115,7 +151,6 @@
     playTone(85, "sawtooth", 0.35, 0.12, 0.08);
   };
 
-  // Точная формула краша из web_admin.py
   function generateCrashPoint() {
     const r = Math.random();
     if (r < 0.09) return 1.00;
@@ -128,15 +163,24 @@
     return Math.round(raw * 100) / 100;
   }
 
+  function estimateElapsedFromMult(m) {
+    if (m <= 1.0) return 0;
+    let lo = 0, hi = 25;
+    for (let i = 0; i < 20; i++) {
+      const mid = (lo + hi) * 0.5;
+      const val = 1.0 + (mid * 0.18) + (Math.pow(mid, 1.65) * 0.06);
+      if (val < m) lo = mid; else hi = mid;
+    }
+    return (lo + hi) * 0.5;
+  }
+
   function setupProfileAndAssets() {
     const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
     if (u && elHeaderSub) {
       elHeaderSub.textContent = u.username ? `@${u.username}` : (u.first_name || "АРКАДА · КРАШ");
     }
-
-    const rabbitPath = "./rabbit.svg?v=7";
+    const rabbitPath = "./rabbit.svg?v=9";
     if (elRunnerImg) elRunnerImg.src = rabbitPath;
-
     if (elAvatarImg) {
       if (u && u.photo_url) {
         elAvatarImg.src = u.photo_url;
@@ -184,15 +228,14 @@
     if (elSubStatus) elSubStatus.textContent = subText;
   }
 
-  // Отрисовка кривой строго в viewBox="0 0 360 185" из index.html
   function updateGraphVisual(elapsedSec, isCrashed, isCashed) {
     const progress = Math.min(1, elapsedSec / 8.0);
-    const startX = 10;
+    const startX = 14;
     const startY = 170;
-    const endX = startX + progress * 255;
-    const endY = startY - Math.pow(progress, 1.35) * 128;
+    const endX = startX + progress * 250;
+    const endY = startY - Math.pow(progress, 1.3) * 118;
     const ctrlX = startX + (endX - startX) * 0.55;
-    const ctrlY = startY - (startY - endY) * 0.18;
+    const ctrlY = startY - (startY - endY) * 0.16;
 
     const dLine = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
     const dArea = `${dLine} L ${endX} ${startY} L ${startX} ${startY} Z`;
@@ -212,10 +255,12 @@
     if (elGradBot) elGradBot.setAttribute("stop-color", strokeCol);
 
     if (elRunner) {
-      // Кролик остаётся в правой части арены (right: 14px) и плавно поднимается по вертикали
-      const liftY = Math.round(progress * 26);
-      elRunner.style.right = "14px";
-      elRunner.style.bottom = `${24 + liftY}px`;
+      const xPct = (endX / 360) * 100;
+      const yPct = (endY / 185) * 100;
+      elRunner.style.right = "auto";
+      elRunner.style.bottom = "auto";
+      elRunner.style.left = `calc(${xPct}% - 44px)`;
+      elRunner.style.top = `calc(${yPct}% - 68px)`;
     }
   }
 
@@ -223,7 +268,6 @@
     const sep = path.includes("?") ? "&" : "?";
     const authQs = `uid=${encodeURIComponent(UID_PARAM)}&sig=${encodeURIComponent(SIG_PARAM)}`;
     const urls = [API_PRIMARY, API_BACKUP].filter(Boolean);
-
     for (const base of urls) {
       try {
         const opts = {
@@ -261,7 +305,7 @@
     elActionBtn.disabled = disabled;
   }
 
-  function updateActionButton() {
+  function updateLocalActionButton() {
     if (!elActionBtn) return;
     if (phase === "running") {
       if (activeBet > 0 && !cashedOut) {
@@ -288,8 +332,9 @@
     renderBalance(true);
     playCashoutSound();
     if (elMult) elMult.classList.add("cashed");
-    setStatus("", "АВТОВЫВОД СРАБОТАЛ", `Вы забрали +${fmt(winAmount)} 🪙 на ${fmt(multToUse)}×`);
-    updateActionButton();
+    showToast(`Вы забрали +${fmt(winAmount)} 🪙 (${fmt(multToUse)}×)!`, "win");
+    setStatus("", "ВЫИГРЫШ ЗАФИКСИРОВАН", `Забрано +${fmt(winAmount)} 🪙 · ждём финиш раунда`);
+    updateLocalActionButton();
   }
 
   function finishLocalCrash() {
@@ -325,34 +370,30 @@
     state.roundNumber += 1;
     saveState();
     renderHistory();
-    updateActionButton();
+    updateLocalActionButton();
 
     setTimeout(() => {
       const startWithBet = queuedNextBet;
       queuedNextBet = false;
       startLocalRound(startWithBet);
-    }, 2300);
+    }, 2400);
   }
 
   function localLoop(nowTs) {
     if (phase !== "running") return;
     const elapsedSec = Math.max(0, (nowTs - roundStartTs) / 1000);
     const nextMult = calcMultiplierAtElapsed(elapsedSec);
-
     if (nextMult >= crashPoint) {
       finishLocalCrash();
       return;
     }
-
     currentMult = nextMult;
     if (elMult) elMult.textContent = `${fmt(currentMult)}×`;
-
     const tickStep = Math.floor((currentMult - 1.0) / 0.25);
     if (tickStep > lastTickStep) {
       lastTickStep = tickStep;
       playTickSound(currentMult);
     }
-
     if (
       activeBet > 0 &&
       !cashedOut &&
@@ -362,28 +403,25 @@
     ) {
       performLocalCashout(state.autoCashoutTarget);
     }
-
     updateGraphVisual(elapsedSec, false, cashedOut);
-    updateActionButton();
+    updateLocalActionButton();
     rafId = requestAnimationFrame(localLoop);
   }
 
   function startLocalRound(withBet) {
     if (rafId) cancelAnimationFrame(rafId);
     if (elRound) elRound.textContent = `РАУНД #${state.roundNumber}`;
-
     activeBet = 0;
     cashedOut = false;
     cashedOutMult = 0;
     lastTickStep = 0;
 
     if (withBet) {
-      const betVal = Math.max(1, Math.round(state.bet * 100) / 100);
+      const betVal = Math.max(10, Math.round(state.bet));
       if (state.balance < betVal) {
-        if (state.balance < 1) state.balance = 1000.0;
-        else withBet = false;
-      }
-      if (withBet) {
+        showToast(`Недостаточно монет (нужно ${betVal} 🪙, баланс: ${fmt(state.balance)})`, "error");
+        withBet = false;
+      } else {
         state.balance = Math.round((state.balance - betVal) * 100) / 100;
         activeBet = betVal;
         saveState();
@@ -406,29 +444,53 @@
       elRunner.classList.add("running");
     }
     updateGraphVisual(0, false, false);
-
     playStartSound();
-    setStatus(
-      "",
-      "РАУНД ИДЁТ",
-      activeBet > 0 ? `Ставка ${fmt(activeBet)} 🪙 в игре` : "Ставки закрыты"
-    );
-    updateActionButton();
+    setStatus("", "РАУНД ИДЁТ", activeBet > 0 ? `Ставка ${fmt(activeBet)} 🪙 в игре` : "Ставки закрыты");
+    updateLocalActionButton();
 
     if (crashPoint <= 1.00) {
-      setTimeout(() => finishLocalCrash(), 260);
+      setTimeout(() => finishLocalCrash(), 280);
       return;
     }
-
     rafId = requestAnimationFrame(localLoop);
   }
 
+  // ==================== ОНЛАЙН РЕЖИМ (БЕСПРЕРЫВНЫЙ ЖИВОЙ СТОЛ НА СЕРВЕРЕ) ====================
   let serverLastStatus = "";
   let serverAutoSent = false;
+  let serverSmoothRaf = null;
+  let serverAnchorTime = 0;
+  let serverAnchorElapsed = 0;
+  let serverFlyingCashed = false;
+  let serverNextRoundTimer = null;
+
+  function stopServerSmoothLoop() {
+    if (serverSmoothRaf) {
+      cancelAnimationFrame(serverSmoothRaf);
+      serverSmoothRaf = null;
+    }
+  }
+
+  function startServerSmoothLoop() {
+    stopServerSmoothLoop();
+    const step = (nowTs) => {
+      if (phase !== "running") return;
+      const dt = Math.max(0, (nowTs - serverAnchorTime) / 1000);
+      const estElapsed = serverAnchorElapsed + dt;
+      const estMult = calcMultiplierAtElapsed(estElapsed);
+      if (elMult) elMult.textContent = `${fmt(estMult)}×`;
+      updateGraphVisual(estElapsed, false, serverFlyingCashed);
+      serverSmoothRaf = requestAnimationFrame(step);
+    };
+    serverSmoothRaf = requestAnimationFrame(step);
+  }
 
   async function syncServerLoop() {
     const res = await apiRequest("/api/crash/state", "GET");
     if (!res.ok || !res.data || res.data.error) {
+      if (res.data && res.data.error && serverLastStatus === "") {
+        showToast(res.data.error, "error");
+      }
       setTimeout(syncServerLoop, 1200);
       return;
     }
@@ -446,8 +508,12 @@
     const hasWonBet = myBet && myBet.status === "won";
     const m = Number(d.mult || 1.0);
     currentMult = m;
+    serverFlyingCashed = Boolean(hasWonBet);
 
     if (d.status === "betting") {
+      stopServerSmoothLoop();
+      clearTimeout(serverNextRoundTimer);
+      serverNextRoundTimer = null;
       phase = "idle";
       serverAutoSent = false;
       if (elArena) elArena.classList.remove("crashed");
@@ -460,9 +526,12 @@
         elRunner.classList.add("running");
       }
       updateGraphVisual(0, false, false);
-      setStatus("waiting", "ОЖИДАНИЕ СТАВОК", "Сделайте ставку для старта забега");
+      setStatus("waiting", "ОЖИДАНИЕ СТАВОК", "Сделайте ставку — забег стартует автоматически");
       setButtonState("lime", `Поставить ${Math.round(state.bet)} 🪙`, false);
     } else if (d.status === "countdown") {
+      stopServerSmoothLoop();
+      clearTimeout(serverNextRoundTimer);
+      serverNextRoundTimer = null;
       phase = "countdown";
       serverAutoSent = false;
       if (elArena) elArena.classList.remove("crashed");
@@ -470,31 +539,38 @@
         elMult.classList.remove("crashed", "cashed");
         elMult.textContent = "1,00×";
       }
-      updateGraphVisual(0, false, false);
-      setStatus("waiting", `СТАРТ ЧЕРЕЗ ${d.countdown_left} С`, myBet ? `Ваша ставка ${myBet.amount} 🪙 принята` : "Успейте сделать ставку!");
-      if (myBet) {
-        setButtonState("lime", `Отменить ставку (${myBet.amount} 🪙)`, false);
-      } else {
-        setButtonState("lime", `Поставить ${Math.round(state.bet)} 🪙`, false);
+      if (elRunner) {
+        elRunner.classList.remove("crashed");
+        elRunner.classList.add("running");
       }
+      updateGraphVisual(0, false, false);
+      setStatus(
+        "waiting",
+        `СТАРТ ЧЕРЕЗ ${d.countdown_left} С`,
+        myBet ? `Ваша ставка ${myBet.amount} 🪙 принята` : "Успейте сделать ставку!"
+      );
+      if (myBet) setButtonState("lime", `Отменить ставку (${myBet.amount} 🪙)`, false);
+      else setButtonState("lime", `Поставить ${Math.round(state.bet)} 🪙`, false);
     } else if (d.status === "flying") {
+      clearTimeout(serverNextRoundTimer);
+      serverNextRoundTimer = null;
       if (serverLastStatus !== "flying") {
         playStartSound();
         lastTickStep = 0;
       }
       phase = "running";
+      serverAnchorTime = performance.now();
+      serverAnchorElapsed = estimateElapsedFromMult(m);
       if (elArena) elArena.classList.remove("crashed");
       if (elMult) {
         elMult.classList.remove("crashed");
         if (hasWonBet) elMult.classList.add("cashed");
-        elMult.textContent = `${fmt(m)}×`;
       }
       if (elRunner) {
         elRunner.classList.remove("crashed");
         elRunner.classList.add("running");
       }
-      const approxSec = Math.max(0, (m - 1.0) / 0.35);
-      updateGraphVisual(approxSec, false, hasWonBet);
+      if (!serverSmoothRaf) startServerSmoothLoop();
 
       const tickStep = Math.floor((m - 1.0) / 0.25);
       if (tickStep > lastTickStep) {
@@ -503,17 +579,21 @@
       }
 
       if (hasWonBet) {
-        setStatus("", "ВЫИГРЫШ ЗАФИКСИРОВАН", `Забрано +${myBet.win} 🪙 на ${fmt(myBet.cashout_mult)}×`);
+        setStatus("", "ВЫИГРЫШ ЗАФИКСИРОВАН", `Забрано +${myBet.win} 🪙 на ${fmt(myBet.cashout_mult)}× · забег продолжается`);
         setButtonState("disabled", `Забрано +${myBet.win} 🪙`, true);
       } else if (hasPlayingBet) {
         setStatus("", "РАУНД ИДЁТ", `Ставка ${myBet.amount} 🪙 в игре`);
         const potential = Math.floor(myBet.amount * m);
         setButtonState("cashout", `Забрать ${potential} 🪙`, m < 1.05);
-
         if (!serverAutoSent && state.autoCashoutEnabled && m >= state.autoCashoutTarget && m >= 1.05) {
           serverAutoSent = true;
           apiRequest("/api/crash/cashout", "POST", {}).then((rOut) => {
-            if (rOut.ok) playCashoutSound();
+            if (rOut.ok && rOut.data && rOut.data.my_bet) {
+              playCashoutSound();
+              showToast(`Автовывод: +${rOut.data.my_bet.win} 🪙!`, "win");
+            } else if (rOut.data && rOut.data.error) {
+              showToast(rOut.data.error, "error");
+            }
           });
         }
       } else {
@@ -521,14 +601,22 @@
         setButtonState("disabled", "Раунд идёт...", true);
       }
     } else if (d.status === "crashed") {
+      stopServerSmoothLoop();
       if (serverLastStatus !== "crashed") {
         playCrashSound();
         state.roundNumber += 1;
         saveState();
         if (elRound) elRound.textContent = `РАУНД #${state.roundNumber}`;
+        if (myBet && myBet.status === "lost") {
+          showToast(`Кролик упал на ${fmt(m)}×! Ставка ${myBet.amount} 🪙 сгорела`, "error");
+        }
       }
       phase = "crashed";
-      if (elArena) elArena.classList.add("crashed");
+      if (elArena) {
+        elArena.classList.remove("crashed");
+        void elArena.offsetWidth;
+        elArena.classList.add("crashed");
+      }
       if (elMult) {
         elMult.classList.remove("cashed");
         elMult.classList.add("crashed");
@@ -538,19 +626,25 @@
         elRunner.classList.remove("running");
         elRunner.classList.add("crashed");
       }
-      updateGraphVisual(5, true, false);
-      setStatus("crashed", "КРАШ", `Забег завершён на ${fmt(m)}×`);
+      updateGraphVisual(estimateElapsedFromMult(m), true, false);
+      setStatus("crashed", "КРАШ", `Забег завершён на ${fmt(m)}× · новый раунд через 3 с`);
       setButtonState("lime", "Новый раунд", false);
+
+      if (!serverNextRoundTimer) {
+        serverNextRoundTimer = setTimeout(async () => {
+          serverNextRoundTimer = null;
+          if (phase === "crashed") await apiRequest("/api/crash/next", "POST", {});
+        }, 3000);
+      }
     }
 
     serverLastStatus = d.status;
-    setTimeout(syncServerLoop, d.status === "flying" ? 260 : 650);
+    setTimeout(syncServerLoop, d.status === "flying" ? 280 : 650);
   }
 
   function syncBetInputDisplay() {
     if (elBetInput) elBetInput.value = fmt(state.bet);
   }
-
   function syncAutoInputDisplay() {
     if (elAutoInput) elAutoInput.value = `${String(state.autoCashoutTarget).replace(".", ",")}×`;
   }
@@ -559,21 +653,21 @@
     syncBetInputDisplay();
     elBetInput.addEventListener("change", () => {
       let v = parseFloat(String(elBetInput.value).replace(",", ".").replace(/[^\d.]/g, ""));
-      if (isNaN(v) || v < 1) v = 1;
+      if (isNaN(v) || v < 10) v = 10;
       if (v > 100000) v = 100000;
       state.bet = Math.round(v * 100) / 100;
       syncBetInputDisplay();
       saveState();
-      if (!IS_ONLINE) updateActionButton();
+      if (!IS_ONLINE) updateLocalActionButton();
     });
   }
 
   elBetMinus?.addEventListener("click", () => {
     playClickSound();
-    state.bet = Math.max(1, Math.round((state.bet - 5) * 100) / 100);
+    state.bet = Math.max(10, Math.round((state.bet - 5) * 100) / 100);
     syncBetInputDisplay();
     saveState();
-    if (!IS_ONLINE) updateActionButton();
+    if (!IS_ONLINE) updateLocalActionButton();
   });
 
   elBetPlus?.addEventListener("click", () => {
@@ -581,7 +675,7 @@
     state.bet = Math.min(100000, Math.round((state.bet + 5) * 100) / 100);
     syncBetInputDisplay();
     saveState();
-    if (!IS_ONLINE) updateActionButton();
+    if (!IS_ONLINE) updateLocalActionButton();
   });
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
@@ -590,12 +684,12 @@
       const mult = parseFloat(btn.dataset.mult || "1");
       if (!isNaN(mult) && mult > 0) {
         let nextBet = Math.round(state.bet * mult * 100) / 100;
-        if (nextBet < 1) nextBet = 1;
+        if (nextBet < 10) nextBet = 10;
         if (nextBet > 100000) nextBet = 100000;
         state.bet = nextBet;
         syncBetInputDisplay();
         saveState();
-        if (!IS_ONLINE) updateActionButton();
+        if (!IS_ONLINE) updateLocalActionButton();
       }
       btn.classList.add("active");
       setTimeout(() => btn.classList.remove("active"), 180);
@@ -632,41 +726,63 @@
 
   elActionBtn?.addEventListener("click", async () => {
     getAudioCtx();
-
     if (IS_ONLINE) {
+      const betAmount = Math.round(state.bet);
       if (phase === "idle") {
         playClickSound();
-        await apiRequest("/api/crash/bet", "POST", { amount: Math.max(10, Math.round(state.bet)) });
+        if (betAmount < 10) return showToast("Минимальная ставка — 10 монет", "error");
+        if (state.balance < betAmount) return showToast(`Недостаточно монет (баланс: ${fmt(state.balance)})`, "error");
+        const rBet = await apiRequest("/api/crash/bet", "POST", { amount: betAmount });
+        if (!rBet.ok && rBet.data && rBet.data.error) showToast(rBet.data.error, "error");
+        else if (rBet.ok) showToast(`Ставка ${betAmount} 🪙 принята!`, "info");
       } else if (phase === "countdown") {
         playClickSound();
         const isCancel = (elActionBtn.textContent || "").includes("Отменить");
         if (isCancel) {
-          await apiRequest("/api/crash/cancel", "POST", {});
+          const rCanc = await apiRequest("/api/crash/cancel", "POST", {});
+          if (!rCanc.ok && rCanc.data && rCanc.data.error) showToast(rCanc.data.error, "error");
+          else if (rCanc.ok) showToast("Ставка отменена, монеты возвращены", "info");
         } else {
-          await apiRequest("/api/crash/bet", "POST", { amount: Math.max(10, Math.round(state.bet)) });
+          if (betAmount < 10) return showToast("Минимальная ставка — 10 монет", "error");
+          if (state.balance < betAmount) return showToast(`Недостаточно монет (баланс: ${fmt(state.balance)})`, "error");
+          const rBet = await apiRequest("/api/crash/bet", "POST", { amount: betAmount });
+          if (!rBet.ok && rBet.data && rBet.data.error) showToast(rBet.data.error, "error");
+          else if (rBet.ok) showToast(`Ставка ${betAmount} 🪙 принята!`, "info");
         }
       } else if (phase === "running") {
         const rOut = await apiRequest("/api/crash/cashout", "POST", {});
-        if (rOut.ok) playCashoutSound();
+        if (rOut.ok && rOut.data && rOut.data.my_bet) {
+          playCashoutSound();
+          showToast(`Вы забрали +${rOut.data.my_bet.win} 🪙!`, "win");
+        } else if (rOut.data && rOut.data.error) {
+          showToast(rOut.data.error, "error");
+        }
       } else if (phase === "crashed") {
         playClickSound();
+        clearTimeout(serverNextRoundTimer);
+        serverNextRoundTimer = null;
         await apiRequest("/api/crash/next", "POST", {});
       }
       return;
     }
 
     if (phase === "running") {
-      if (activeBet > 0 && !cashedOut) {
-        performLocalCashout(currentMult);
-      } else {
+      if (activeBet > 0 && !cashedOut) performLocalCashout(currentMult);
+      else {
         playClickSound();
+        if (!queuedNextBet && state.balance < Math.round(state.bet)) {
+          return showToast(`Недостаточно монет (баланс: ${fmt(state.balance)})`, "error");
+        }
         queuedNextBet = !queuedNextBet;
-        updateActionButton();
+        updateLocalActionButton();
       }
     } else if (phase === "crashed") {
       playClickSound();
+      if (!queuedNextBet && state.balance < Math.round(state.bet)) {
+        return showToast(`Недостаточно монет (баланс: ${fmt(state.balance)})`, "error");
+      }
       queuedNextBet = !queuedNextBet;
-      updateActionButton();
+      updateLocalActionButton();
     } else {
       startLocalRound(true);
     }
@@ -678,9 +794,6 @@
   renderHistory();
   if (elRound) elRound.textContent = `РАУНД #${state.roundNumber}`;
 
-  if (IS_ONLINE) {
-    syncServerLoop();
-  } else {
-    startLocalRound(false);
-  }
+  if (IS_ONLINE) syncServerLoop();
+  else startLocalRound(false);
 })();
