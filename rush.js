@@ -1,11 +1,10 @@
 (() => {
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) {
-    tg.ready();
-    tg.expand();
+    try { tg.ready(); tg.expand(); } catch (_) {}
   }
 
-  const STORAGE_KEY = "krolya_rabbit_rush_v3";
+  const STORAGE_KEY = "krolya_rabbit_rush_v4";
   const DEFAULT_STATE = {
     balance: 1000.0,
     bet: 10.0,
@@ -20,11 +19,11 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULT_STATE };
-      const parsed = JSON.parse(raw);
+      const p = JSON.parse(raw);
       return {
         ...DEFAULT_STATE,
-        ...parsed,
-        history: Array.isArray(parsed.history) ? parsed.history.slice(0, 8) : [...DEFAULT_STATE.history]
+        ...p,
+        history: Array.isArray(p.history) ? p.history.slice(0, 8) : [...DEFAULT_STATE.history]
       };
     } catch (_) {
       return { ...DEFAULT_STATE };
@@ -33,10 +32,38 @@
 
   let state = loadState();
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
+
+  // Безопасный поиск элементов по списку возможных ID или селекторов
+  function byIdOrSel(ids, selectors) {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) return el;
+    }
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  const elBalance = byIdOrSel(["balance-value", "balance-val", "user-balance"], [".balance-value", ".balance-amount"]);
+  const elRound = byIdOrSel(["round-number", "round-id", "round-num"], [".round-number", ".round-badge", ".round-label"]);
+  const elStatusBadge = byIdOrSel(["round-status-badge", "status-pill", "round-status"], [".status-pill", ".round-status"]);
+  const elStatusText = byIdOrSel(["round-status-text", "status-text"], [".status-pill span:last-child", ".status-text"]);
+  const elMult = byIdOrSel(["multiplier-display", "mult-value", "coeff-value"], [".multiplier", ".coeff-value", ".mult-display"]);
+  const elSubStatus = byIdOrSel(["round-substatus", "sub-status", "round-hint"], [".round-substatus", ".sub-status"]);
+  const elArena = byIdOrSel(["arena-card", "graph-arena", "game-arena"], [".arena-card", ".arena"]);
+  const elRunner = byIdOrSel(["runner-sprite", "rabbit-runner", "runner"], [".runner-sprite", ".runner"]);
+  const elCurveLine = byIdOrSel(["curve-line", "graph-line"], ["svg path[id*='line']", ".curve-line"]);
+  const elCurveArea = byIdOrSel(["curve-area", "graph-area"], ["svg path[id*='area']", ".curve-area"]);
+  const elHistory = byIdOrSel(["history-strip", "recent-rounds", "history-list"], [".history-strip", ".history-row"]);
+  const elBetInput = byIdOrSel(["bet-input", "stake-input"], [".bet-input", "input[type='number']"]);
+  const elAutoToggle = byIdOrSel(["auto-cashout-toggle", "auto-toggle"], ["input[type='checkbox']"]);
+  const elAutoInput = byIdOrSel(["auto-cashout-input", "auto-input"], [".auto-input", ".autocashout-input"]);
+  const elActionBtn = byIdOrSel(["main-action-btn", "action-btn", "bet-btn"], [".action-btn", ".main-btn", "button.primary"]);
+  const elSoundBtn = byIdOrSel(["sound-toggle-btn", "sound-btn"], [".sound-btn", "#sound-toggle"]);
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -68,68 +95,37 @@
     osc.stop(now + duration);
   }
 
-  function playClickSound() {
-    playTone(540, "sine", 0.06, 0.05);
-  }
-
-  function playStartSound() {
+  const playClickSound = () => playTone(540, "sine", 0.06, 0.05);
+  const playStartSound = () => {
     playTone(320, "triangle", 0.12, 0.07, 0);
     playTone(480, "triangle", 0.16, 0.07, 0.07);
-  }
-
-  function playTickSound(mult) {
-    const pitch = Math.min(1100, 380 + mult * 35);
-    playTone(pitch, "sine", 0.045, 0.03);
-  }
-
-  function playCashoutSound() {
+  };
+  const playTickSound = (m) => playTone(Math.min(1100, 380 + m * 35), "sine", 0.045, 0.03);
+  const playCashoutSound = () => {
     playTone(523.25, "triangle", 0.16, 0.09, 0);
     playTone(659.25, "triangle", 0.16, 0.09, 0.08);
     playTone(783.99, "triangle", 0.28, 0.11, 0.16);
-  }
-
-  function playCrashSound() {
+  };
+  const playCrashSound = () => {
     playTone(150, "sawtooth", 0.25, 0.11, 0);
     playTone(85, "sawtooth", 0.35, 0.12, 0.08);
-  }
+  };
 
-  // Exact crash point formula from web_admin.py (_generate_crash_point)
+  // Точная формула краша из web_admin.py
   function generateCrashPoint() {
     const r = Math.random();
-    if (r < 0.09) {
-      return 1.00;
-    }
+    if (r < 0.09) return 1.00;
     const val = 0.91 / (1.0 - r);
     return Math.round(Math.min(50.0, Math.max(1.01, val)) * 100) / 100;
   }
 
-  // Exact multiplier curve from web_admin.py (_tick_global_crash)
   function calcMultiplierAtElapsed(elapsedSec) {
     const raw = 1.0 + (elapsedSec * 0.18) + (Math.pow(elapsedSec, 1.65) * 0.06);
     return Math.round(raw * 100) / 100;
   }
 
-  // DOM Elements
-  const elBalance = document.getElementById("balance-value");
-  const elRound = document.getElementById("round-number");
-  const elStatusBadge = document.getElementById("round-status-badge");
-  const elStatusText = document.getElementById("round-status-text");
-  const elMult = document.getElementById("multiplier-display");
-  const elSubStatus = document.getElementById("round-substatus");
-  const elArena = document.getElementById("arena-card");
-  const elRunner = document.getElementById("runner-sprite");
-  const elCurveLine = document.getElementById("curve-line");
-  const elCurveArea = document.getElementById("curve-area");
-  const elHistory = document.getElementById("history-strip");
-  const elBetInput = document.getElementById("bet-input");
-  const elAutoToggle = document.getElementById("auto-cashout-toggle");
-  const elAutoInput = document.getElementById("auto-cashout-input");
-  const elActionBtn = document.getElementById("main-action-btn");
-  const elSoundBtn = document.getElementById("sound-toggle-btn");
-
-  // Setup Telegram User Avatar & Fallback Rabbit
   function setupProfileAndAssets() {
-    const avatarImg = document.getElementById("user-avatar-img");
+    const avatarImg = byIdOrSel(["user-avatar-img", "profile-avatar"], [".brand-logo img", ".avatar img"]);
     const subTitle = document.querySelector(".brand-sub");
     const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 
@@ -137,54 +133,41 @@
       subTitle.textContent = u.username ? `@${u.username}` : (u.first_name || "АРКАДА · КРАШ");
     }
 
-    const rabbitCandidates = ["./rabbit.svg?v=4", "./rabbit.png?v=4"];
+    const candidates = ["./rabbit.svg?v=5", "./rabbit.png?v=5"];
     const fallbackSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="36" r="20" fill="#ddfa78"/><ellipse cx="24" cy="14" rx="5" ry="14" fill="#ddfa78"/><ellipse cx="40" cy="14" rx="5" ry="14" fill="#ddfa78"/><rect x="18" y="28" width="28" height="10" rx="5" fill="#121419"/></svg>'
     );
 
     if (elRunner) {
-      const runnerImg = elRunner.querySelector("img");
-      if (runnerImg) {
-        let idx = 0;
-        runnerImg.onerror = () => {
-          idx += 1;
-          if (idx < rabbitCandidates.length) {
-            runnerImg.src = rabbitCandidates[idx];
-          } else {
-            runnerImg.onerror = null;
-            runnerImg.src = fallbackSvg;
-          }
+      const rImg = elRunner.tagName === "IMG" ? elRunner : elRunner.querySelector("img");
+      if (rImg) {
+        let i = 0;
+        rImg.onerror = () => {
+          i += 1;
+          if (i < candidates.length) rImg.src = candidates[i];
+          else { rImg.onerror = null; rImg.src = fallbackSvg; }
         };
-        runnerImg.src = rabbitCandidates[0];
+        rImg.src = candidates[0];
       }
     }
 
     if (avatarImg) {
       if (u && u.photo_url) {
         avatarImg.src = u.photo_url;
-        avatarImg.onerror = () => {
-          avatarImg.onerror = null;
-          avatarImg.src = rabbitCandidates[0];
-        };
+        avatarImg.onerror = () => { avatarImg.onerror = null; avatarImg.src = candidates[0]; };
       } else {
-        let idxA = 0;
+        let i = 0;
         avatarImg.onerror = () => {
-          idxA += 1;
-          if (idxA < rabbitCandidates.length) {
-            avatarImg.src = rabbitCandidates[idxA];
-          } else {
-            avatarImg.onerror = null;
-            avatarImg.src = fallbackSvg;
-          }
+          i += 1;
+          if (i < candidates.length) avatarImg.src = candidates[i];
+          else { avatarImg.onerror = null; avatarImg.src = fallbackSvg; }
         };
-        avatarImg.src = rabbitCandidates[0];
+        avatarImg.src = candidates[0];
       }
     }
   }
 
-  function fmt(num) {
-    return Number(num).toFixed(2).replace(".", ",");
-  }
+  const fmt = (n) => Number(n).toFixed(2).replace(".", ",");
 
   function renderBalance() {
     if (elBalance) elBalance.textContent = fmt(state.balance);
@@ -207,13 +190,10 @@
   }
 
   function updateSoundIcon() {
-    if (elSoundBtn) {
-      elSoundBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
-    }
+    if (elSoundBtn) elSoundBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
   }
 
-  // Round Runtime State
-  let phase = "idle"; // idle | running | crashed
+  let phase = "idle";
   let currentMult = 1.00;
   let crashPoint = 1.50;
   let roundStartTs = 0;
@@ -225,10 +205,9 @@
   let rafId = null;
 
   function setStatus(type, badgeText, subText) {
-    if (elStatusBadge) {
-      elStatusBadge.className = `status-pill ${type}`;
-    }
+    if (elStatusBadge) elStatusBadge.className = `status-pill ${type}`;
     if (elStatusText) elStatusText.textContent = badgeText;
+    else if (elStatusBadge) elStatusBadge.textContent = badgeText;
     if (elSubStatus) elSubStatus.textContent = subText;
   }
 
@@ -238,7 +217,6 @@
     const startY = 148;
     const endX = startX + progress * 250;
     const endY = startY - Math.pow(progress, 1.35) * 108;
-
     const ctrlX = startX + (endX - startX) * 0.55;
     const ctrlY = startY - (startY - endY) * 0.2;
 
@@ -249,9 +227,7 @@
       elCurveLine.setAttribute("d", dLine);
       elCurveLine.style.stroke = isCrashed ? "#f87171" : (cashedOut ? "#4ade80" : "#ddfa78");
     }
-    if (elCurveArea) {
-      elCurveArea.setAttribute("d", dArea);
-    }
+    if (elCurveArea) elCurveArea.setAttribute("d", dArea);
 
     if (elRunner) {
       const pctX = (endX / 340) * 100;
@@ -265,10 +241,9 @@
     if (!elActionBtn) return;
     if (phase === "running") {
       if (activeBet > 0 && !cashedOut) {
-        const winNow = activeBet * currentMult;
         elActionBtn.className = "action-btn cashout";
         elActionBtn.disabled = false;
-        elActionBtn.textContent = `Забрать ${fmt(winNow)} 🪙`;
+        elActionBtn.textContent = `Забрать ${fmt(activeBet * currentMult)} 🪙`;
       } else if (queuedNextBet) {
         elActionBtn.className = "action-btn queued";
         elActionBtn.disabled = false;
@@ -278,16 +253,14 @@
         elActionBtn.disabled = false;
         elActionBtn.textContent = "Ставка на следующий раунд";
       }
+    } else if (phase === "crashed") {
+      elActionBtn.className = queuedNextBet ? "action-btn queued" : "action-btn";
+      elActionBtn.disabled = false;
+      elActionBtn.textContent = queuedNextBet ? "Ставка принята (отменить)" : "Ставка на следующий раунд";
     } else {
-      if (queuedNextBet) {
-        elActionBtn.className = "action-btn queued";
-        elActionBtn.disabled = false;
-        elActionBtn.textContent = "Ожидание старта...";
-      } else {
-        elActionBtn.className = "action-btn";
-        elActionBtn.disabled = false;
-        elActionBtn.textContent = `Поставить ${fmt(state.bet)} 🪙`;
-      }
+      elActionBtn.className = "action-btn";
+      elActionBtn.disabled = false;
+      elActionBtn.textContent = `Поставить ${fmt(state.bet)} 🪙`;
     }
   }
 
@@ -300,7 +273,7 @@
     saveState();
     renderBalance();
     playCashoutSound();
-    setStatus("won", "ВЫИГРЫШ ЗАФИКСИРОВАН", `Вы забрали +${fmt(winAmount)} 🪙 на ${fmt(multToUse)}×`);
+    setStatus("won", "АВТОВЫВОД СРАБОТАЛ", `Выигрыш зафиксирован на ${fmt(multToUse)}× (+${fmt(winAmount)} 🪙)`);
     updateActionButton();
   }
 
@@ -339,26 +312,10 @@
     updateActionButton();
 
     setTimeout(() => {
-      if (queuedNextBet) {
-        queuedNextBet = false;
-        startNewRound(true);
-      } else {
-        phase = "idle";
-        if (elMult) {
-          elMult.classList.remove("crashed");
-          elMult.textContent = "1,00×";
-        }
-        if (elRunner) {
-          elRunner.classList.remove("crashed");
-          elRunner.classList.add("running");
-          elRunner.style.left = "14%";
-          elRunner.style.top = "68%";
-        }
-        updateGraphVisual(0, false);
-        setStatus("idle", "ОЖИДАНИЕ СТАВОК", "Сделайте ставку для старта забега");
-        updateActionButton();
-      }
-    }, 2400);
+      const startWithBet = queuedNextBet;
+      queuedNextBet = false;
+      startNewRound(startWithBet);
+    }, 2200);
   }
 
   function loop(nowTs) {
@@ -397,7 +354,6 @@
 
   function startNewRound(withBet) {
     if (rafId) cancelAnimationFrame(rafId);
-
     if (elRound) elRound.textContent = `РАУНД #${state.roundNumber}`;
 
     activeBet = 0;
@@ -408,17 +364,15 @@
     if (withBet) {
       const betVal = Math.max(1, Math.round(state.bet * 100) / 100);
       if (state.balance < betVal) {
-        if (state.balance < 1) {
-          state.balance = 1000.0;
-        } else {
-          setStatus("idle", "НЕДОСТАТОЧНО МОНЕТ", `Ваш баланс: ${fmt(state.balance)} 🪙`);
-          return;
-        }
+        if (state.balance < 1) state.balance = 1000.0;
+        else withBet = false;
       }
-      state.balance = Math.round((state.balance - betVal) * 100) / 100;
-      activeBet = betVal;
-      saveState();
-      renderBalance();
+      if (withBet) {
+        state.balance = Math.round((state.balance - betVal) * 100) / 100;
+        activeBet = betVal;
+        saveState();
+        renderBalance();
+      }
     }
 
     crashPoint = generateCrashPoint();
@@ -433,7 +387,10 @@
     if (elRunner) {
       elRunner.classList.remove("crashed");
       elRunner.classList.add("running");
+      elRunner.style.left = "14%";
+      elRunner.style.top = "68%";
     }
+    updateGraphVisual(0, false);
 
     playStartSound();
     setStatus(
@@ -444,14 +401,14 @@
     updateActionButton();
 
     if (crashPoint <= 1.00) {
-      setTimeout(() => finishCrash(), 220);
+      setTimeout(() => finishCrash(), 250);
       return;
     }
 
     rafId = requestAnimationFrame(loop);
   }
 
-  // Event Listeners
+  // Привязка обработчиков ко всем кнопкам
   if (elBetInput) {
     elBetInput.value = state.bet.toFixed(2);
     elBetInput.addEventListener("change", () => {
@@ -465,7 +422,10 @@
     });
   }
 
-  document.getElementById("bet-minus")?.addEventListener("click", () => {
+  const minusBtn = byIdOrSel(["bet-minus", "btn-minus"], [".stepper-btn:first-child"]);
+  const plusBtn = byIdOrSel(["bet-plus", "btn-plus"], [".stepper-btn:last-child"]);
+
+  minusBtn?.addEventListener("click", () => {
     playClickSound();
     state.bet = Math.max(1, Math.round((state.bet - 5) * 100) / 100);
     if (elBetInput) elBetInput.value = state.bet.toFixed(2);
@@ -473,7 +433,7 @@
     updateActionButton();
   });
 
-  document.getElementById("bet-plus")?.addEventListener("click", () => {
+  plusBtn?.addEventListener("click", () => {
     playClickSound();
     state.bet = Math.min(100000, Math.round((state.bet + 5) * 100) / 100);
     if (elBetInput) elBetInput.value = state.bet.toFixed(2);
@@ -481,10 +441,14 @@
     updateActionButton();
   });
 
-  document.querySelectorAll(".preset-btn").forEach((btn) => {
+  document.querySelectorAll(".preset-btn, [data-mult]").forEach((btn) => {
     btn.addEventListener("click", () => {
       playClickSound();
-      const mult = parseFloat(btn.dataset.mult || "1");
+      let mult = parseFloat(btn.dataset.mult || "");
+      if (isNaN(mult)) {
+        const txt = (btn.textContent || "").replace("×", "").replace("x", "").replace(",", ".").trim();
+        mult = parseFloat(txt);
+      }
       if (!isNaN(mult) && mult > 0) {
         let nextBet = Math.round(state.bet * mult * 100) / 100;
         if (nextBet < 1) nextBet = 1;
@@ -546,13 +510,10 @@
     }
   });
 
-  // Init
+  // Запуск
   setupProfileAndAssets();
   updateSoundIcon();
   renderBalance();
   renderHistory();
-  if (elRound) elRound.textContent = `РАУНД #${state.roundNumber}`;
-  updateGraphVisual(0, false);
-  setStatus("idle", "ОЖИДАНИЕ СТАВОК", "Сделайте ставку для старта забега");
-  updateActionButton();
+  startNewRound(false);
 })();
