@@ -4,8 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RABBIT RUSH — Аркада · Краш</title>
-  <script src="https://telegram.org"></script>
-  <link rel="stylesheet" href="rush.css?v=11" />
+  <script>
+    var s = document.createElement("script");
+    s.src = "https://telegram.org" + "/js/telegram-web-app.js";
+    document.head.appendChild(s);
+  </script>
+  <link rel="stylesheet" href="rush.css?v=13" />
 </head>
 <body class="game-page">
   <div class="app-shell">
@@ -205,8 +209,17 @@
         </svg>
       </div>
     </section>
+
+    <!-- Live Bets Feed -->
+    <section class="feed-card">
+      <div class="feed-header">
+        <h2>ТЕКУЩИЕ СТАВКИ</h2>
+        <span id="feed-count">0 игроков</span>
+      </div>
+      <div class="feed-list" id="feed-list"></div>
+    </section>
   </div>
 
-  <script src="rush.js?v=11"></script>
+  <script src="rush.js?v=14"></script>
 </body>
 </html>
