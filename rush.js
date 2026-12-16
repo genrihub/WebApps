@@ -187,21 +187,23 @@ window.addEventListener("load", () => {
 
   const fmt = (n, d = 2) => Number(n).toFixed(d).replace(".", ",");
   function setupProfileAndAssets() {
-    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    const liveTg = window.Telegram && window.Telegram.WebApp;
+    const u = liveTg && liveTg.initDataUnsafe && liveTg.initDataUnsafe.user;
     const uid = (u && u.id) || UID_PARAM;
     if (u && elHeaderSub) {
       elHeaderSub.textContent = u.username ? `@${u.username}` : (u.first_name || "АРКАДА · КРАШ");
     }
     const rabbitPath = "./rabbit.svg?v=11";
+    const proxyAvatarUrl = (API_PRIMARY && uid) ? `${API_PRIMARY}/api/user/avatar?user_id=${uid}` : "";
     if (elAvatarImg) {
       if (u && u.photo_url) {
         elAvatarImg.src = u.photo_url;
         elAvatarImg.onerror = () => {
           elAvatarImg.onerror = null;
-          elAvatarImg.src = (API_PRIMARY && uid) ? `${API_PRIMARY}/api/user/avatar?user_id=${uid}` : rabbitPath;
+          elAvatarImg.src = proxyAvatarUrl || rabbitPath;
         };
-      } else if (API_PRIMARY && uid) {
-        elAvatarImg.src = `${API_PRIMARY}/api/user/avatar?user_id=${uid}`;
+      } else if (proxyAvatarUrl) {
+        elAvatarImg.src = proxyAvatarUrl;
         elAvatarImg.onerror = () => { elAvatarImg.onerror = null; elAvatarImg.src = rabbitPath; };
       } else {
         elAvatarImg.src = rabbitPath;
@@ -728,9 +730,21 @@ window.addEventListener("load", () => {
           else if (rBet.ok) showToast(`Ставка ${betAmount} 🪙 принята!`, "info");
         }
       } else if (serverPhase === "running") {
+        if (serverFlyingCashed) return;
+        elActionBtn.disabled = true;
         const rOut = await apiRequest("/api/crash/cashout", "POST", {});
-        if (rOut.ok && rOut.data && rOut.data.my_bet) { playCashoutSound(); showToast(`Вы забрали +${rOut.data.my_bet.win} 🪙!`, "win"); }
-        else if (rOut.data && rOut.data.error) showToast(rOut.data.error, "error");
+        if (rOut.ok && rOut.data && rOut.data.my_bet) {
+          serverFlyingCashed = true;
+          state.balance = Number(rOut.data.balance ?? state.balance);
+          renderBalance(true);
+          renderFeed(rOut.data.feed || []);
+          playCashoutSound();
+          showToast(`Вы забрали +${rOut.data.my_bet.win} 🪙 (${fmt(rOut.data.my_bet.cashout_mult)}×)!`, "win");
+          setMainButton("bet", "Выигрыш забран", "✓", true);
+        } else {
+          elActionBtn.disabled = false;
+          if (rOut.data && rOut.data.error) showToast(rOut.data.error, "error");
+        }
       }
       return;
     }
