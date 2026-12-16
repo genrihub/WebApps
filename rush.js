@@ -86,13 +86,14 @@
     if (!elStarField) return;
     elStarField.innerHTML = "";
     const colors = ["#c9ccff", "#aae4ff", "#ffdef5"];
+    const SVG_NS = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
     [0, 1, 2].forEach((layer) => {
-      const g = document.createElementNS("http://w3.org", "g");
+      const g = document.createElementNS(SVG_NS, "g");
       g.setAttribute("fill", colors[layer]);
       g.style.transformOrigin = "center";
       const count = 34 - layer * 8;
       for (let i = 0; i < count; i++) {
-        const c = document.createElementNS("http://w3.org", "circle");
+        const c = document.createElementNS(SVG_NS, "circle");
         const x = (i * 137.51 + layer * 57) % 600;
         const y = (i * i * 19.17 + layer * 67) % 260;
         const r = 0.55 + layer * 0.42 + (i % 5) * 0.11;
