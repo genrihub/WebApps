@@ -4,79 +4,146 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RABBIT RUSH — Аркада · Краш</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="rush.css?v=9" />
+  <script src="https://telegram.org"></script>
+  <link rel="stylesheet" href="rush.css?v=11" />
 </head>
-<body>
+<body class="game-page">
   <div class="app-shell">
     <!-- Header -->
-    <header class="game-header">
-      <div class="brand-wrap">
-        <div class="brand-icon" id="user-avatar-box" style="overflow: hidden; padding: 0; position: relative;">
-          <img id="user-avatar-img" src="./rabbit.svg" alt="Профиль" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-        </div>
-        <div>
-          <div class="brand-title" id="header-title">RABBIT RUSH</div>
-          <div class="brand-sub" id="header-sub">АРКАДА · КРАШ</div>
-        </div>
+    <header class="brand-header">
+      <div class="brand">
+        <span class="brand-mark" style="overflow: hidden; padding: 0;">
+          <img id="user-avatar-img" src="./rabbit.svg" alt="Профиль" style="width: 100%; height: 100%; object-fit: cover;" />
+        </span>
+        <span>
+          <strong id="header-title">RABBIT RUSH</strong>
+          <small id="header-sub">АРКАДА · КРАШ</small>
+        </span>
       </div>
 
-      <div class="header-right">
-        <button class="sound-btn" id="btn-sound-toggle" type="button" title="Звук">🔊</button>
-        <div class="balance-card">
-          <div class="balance-label">БАЛАНС 🪙</div>
-          <div class="balance-val" id="balance-val">1280,76</div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="balance">
+          <span>
+            <small>БАЛАНС 🪙</small>
+            <strong id="balance-val">1000,00</strong>
+          </span>
         </div>
+        <button type="button" id="btn-sound-toggle" class="sound-toggle-btn" title="Звук">🔊</button>
       </div>
     </header>
 
-    <!-- Arena Card -->
-    <section class="arena-card" id="arena-card">
-      <div class="arena-top">
-        <div class="status-pill" id="status-pill">
-          <span class="status-dot"></span>
-          <span id="status-text">РАУНД ИДЁТ</span>
+    <!-- Arena Track -->
+    <section class="track track--waiting" id="track-section" style="--pace: 0; --runner-glow: 0px; --runner-hue: 0deg; --crash-skid: 14px;">
+      <!-- Space Backdrop -->
+      <svg class="track-art" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="arena-sky" x2="0" y2="1">
+            <stop stop-color="#080b1b" />
+            <stop offset=".7" stop-color="#13152e" />
+            <stop offset="1" stop-color="#0a0b18" />
+          </linearGradient>
+          <radialGradient id="arena-glow" cx=".72" cy=".54" r=".63">
+            <stop id="arena-glow-stop1" stop-color="#7053c9" stop-opacity=".52" />
+            <stop id="arena-glow-stop2" offset="1" stop-color="#7053c9" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="arena-floor" x2="0" y2="1">
+            <stop stop-color="#382a56" />
+            <stop offset="1" stop-color="#15111f" />
+          </linearGradient>
+          <radialGradient id="space-cloud">
+            <stop stop-color="#a29aff" stop-opacity=".54" />
+            <stop offset=".42" stop-color="#6049cb" stop-opacity=".28" />
+            <stop offset="1" stop-color="#6049cb" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="arena-horizon">
+            <stop id="arena-hor-1" stop-color="#7053c9" stop-opacity="0" />
+            <stop id="arena-hor-2" offset=".7" stop-color="#7053c9" />
+            <stop id="arena-hor-3" offset="1" stop-color="#7053c9" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="600" height="320" fill="url(#arena-sky)" />
+        <rect width="600" height="290" fill="url(#arena-glow)" />
+        <g id="space-nebula" style="transform-origin: center; opacity: 0.38;">
+          <ellipse cx="376" cy="128" rx="261" ry="77" transform="rotate(-19 376 128)" fill="url(#space-cloud)" />
+          <ellipse cx="398" cy="114" rx="159" ry="38" transform="rotate(-24 398 114)" fill="url(#space-cloud)" />
+        </g>
+        <g id="star-field"></g>
+        <path d="M0 258h600v62H0z" fill="url(#arena-floor)" />
+        <path d="M0 258h600" stroke="url(#arena-horizon)" stroke-width="2" />
+        <path d="M0 270h600M0 285h600M0 306h600M34 320l134-62m-22 62 79-62m36 62 20-62m92 62-36-62m154 62-98-62m207 58-150-58" fill="none" stroke="#c1aaf7" stroke-opacity=".19" />
+        <path d="M76 208h20m-10-4v8m232-115h12m-6-6v12m231-19h14m-7-7v14m-94-46h6m-3-3v6" fill="none" stroke="#dbccff" stroke-opacity=".5" />
+      </svg>
+
+      <div class="track-top">
+        <div class="round-status" role="status">
+          <span></span>
+          <b id="status-text" style="font-weight: 500;">ДО СТАРТА</b>
         </div>
-        <div class="round-id" id="round-id">РАУНД #1</div>
+        <div class="round-number" id="round-id">РАУНД #0001</div>
       </div>
 
-      <div class="arena-stage">
-        <!-- SVG Grid & Curve -->
-        <svg class="grid-svg" viewBox="0 0 360 185" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" id="grad-stop-top" stop-color="#ddfa78" stop-opacity="0.28" />
-              <stop offset="100%" id="grad-stop-bot" stop-color="#ddfa78" stop-opacity="0.0" />
-            </linearGradient>
-          </defs>
-          <line x1="0" y1="35" x2="360" y2="35" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
-          <line x1="0" y1="80" x2="360" y2="80" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
-          <line x1="0" y1="125" x2="360" y2="125" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
-          <line x1="0" y1="170" x2="360" y2="170" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
-          <line x1="72" y1="0" x2="72" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
-          <line x1="144" y1="0" x2="144" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
-          <line x1="216" y1="0" x2="216" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
-          <line x1="288" y1="0" x2="288" y2="185" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+      <div class="coefficient">
+        <span id="mult-kicker">ОБРАТНЫЙ ОТСЧЁТ</span>
+        <strong id="mult-value">5,0 с</strong>
+        <small id="mult-sub">Ставки открыты</small>
+      </div>
 
-          <path id="curve-area" d="M 10 170 Q 10 170 10 170 L 10 170 Z" fill="url(#curveGrad)" />
-          <path id="curve-line" d="M 10 170 Q 10 170 10 170" fill="none" stroke="#ddfa78" stroke-width="3.5" stroke-linecap="round" />
-          <circle id="curve-dot" cx="10" cy="170" r="5" fill="#ddfa78" />
-        </svg>
-
-        <!-- Multiplier Readout -->
-        <div class="mult-overlay">
-          <div class="mult-kicker">КОЭФФИЦИЕНТ</div>
-          <div class="mult-value" id="mult-value">1,00×</div>
-          <div class="mult-sub" id="mult-sub">Ставки закрыты</div>
+      <!-- Growth Graph -->
+      <svg class="growth-graph" viewBox="0 0 860 320" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="graph-line" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#8ba83d" />
+            <stop offset="0.65" stop-color="#d5ff59" />
+            <stop offset="1" stop-color="#f0ffb7" />
+          </linearGradient>
+          <linearGradient id="graph-fill" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#d5ff59" stop-opacity="0" />
+            <stop offset="1" stop-color="#d5ff59" stop-opacity="0.16" />
+          </linearGradient>
+          <filter id="graph-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <path class="growth-graph__area" id="graph-area" d="M 52 268 L 52 285 L 52 285 Z" />
+        <path class="growth-graph__trail" id="graph-trail" d="M 52 268" pathLength="1" />
+        <path class="growth-graph__line" id="graph-line-path" d="M 52 268" pathLength="1" />
+        <circle class="growth-graph__pulse" id="graph-pulse" cx="52" cy="268" r="11" />
+        <circle class="growth-graph__point" id="graph-point" cx="52" cy="268" r="4.5" />
+      </svg>
+      <!-- 12-layer Original Racer -->
+      <div class="racer-layer" aria-hidden="true">
+        <div class="racer-ground"></div>
+        <div class="racer-wake" id="racer-wake" style="display: none;"></div>
+        <div class="racer-impact" id="racer-impact" style="display: none;">
+          <i style="--spark-x: -66px; --spark-y: -21px;"></i>
+          <i style="--spark-x: -43px; --spark-y: -35px;"></i>
+          <i style="--spark-x: -55px; --spark-y: -8px;"></i>
+          <i style="--spark-x: -22px; --spark-y: -26px;"></i>
+          <i style="--spark-x: -33px; --spark-y: -13px;"></i>
+          <i style="--spark-x: 18px; --spark-y: -15px;"></i>
+          <i style="--spark-x: 29px; --spark-y: -8px;"></i>
         </div>
-
-        <!-- Cyber Rabbit Sprite -->
-        <div class="runner-sprite running" id="runner-sprite">
-          <img id="runner-img" src="./rabbit.svg" alt="Rabbit Runner" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
+        <div class="racer" id="racer-container">
+          <img class="far-boot" src="./9e03f.svg" alt="" />
+          <img class="leading-arm" src="./5ffa6.svg" alt="" />
+          <img class="leading-fist" src="./da08f.svg" alt="" />
+          <img class="tail" src="./ed220.svg" alt="" />
+          <img class="near-leg" src="./13c7f.svg" alt="" />
+          <img class="racing-suit" src="./702ca.svg" alt="" />
+          <img class="trailing-arm" src="./ae4e8.svg" alt="" />
+          <img class="trailing-fist" src="./5e8d0.svg" alt="" />
+          <img class="far-ear" src="./c3c16.svg" alt="" />
+          <img class="near-ear" src="./75f78.svg" alt="" />
+          <img class="rabbit-head" src="./f064b.svg" alt="" />
+          <img class="racing-goggles" src="./13ac2.svg" alt="" />
         </div>
       </div>
 
-      <div class="time-axis">
+      <div class="timeline">
         <span>0 С</span>
         <span>2 С</span>
         <span>4 С</span>
@@ -85,50 +152,61 @@
       </div>
     </section>
 
-    <!-- History Row -->
-    <section class="history-block">
-      <div class="history-label">ПОСЛЕДНИЕ РАУНДЫ</div>
-      <div class="history-row" id="history-row"></div>
+    <!-- Recent Rounds -->
+    <section class="recent">
+      <h2>ПОСЛЕДНИЕ РАУНДЫ</h2>
+      <div id="history-row"></div>
     </section>
 
     <!-- Bet Controls -->
     <section class="bet-card">
-      <div class="bet-header">
-        <span class="bet-title">Сумма ставки</span>
-        <span class="demo-tag">🪙</span>
+      <div class="bet-heading">
+        <h2>Сумма ставки</h2>
+        <span>🪙</span>
       </div>
 
-      <div class="stepper-box">
-        <button class="step-btn" id="btn-bet-minus" type="button">−</button>
-        <input class="bet-input" id="bet-input" type="text" value="10,00" inputmode="decimal" />
-        <button class="step-btn" id="btn-bet-plus" type="button">+</button>
+      <div class="amount-control">
+        <button type="button" id="btn-bet-minus" aria-label="Уменьшить сумму">−</button>
+        <input type="text" id="bet-input" class="bet-amount-input" value="10,00" inputmode="decimal" />
+        <button type="button" id="btn-bet-plus" aria-label="Увеличить сумму">+</button>
       </div>
 
-      <div class="presets-grid" id="presets-grid">
-        <button class="preset-btn" data-mult="0.5" type="button">×0.5</button>
-        <button class="preset-btn" data-mult="2" type="button">×2</button>
-        <button class="preset-btn" data-mult="3" type="button">×3</button>
-        <button class="preset-btn" data-mult="5" type="button">×5</button>
+      <div class="quick-bets">
+        <button type="button" class="preset-btn" data-mult="0.5">×0.5</button>
+        <button type="button" class="preset-btn" data-mult="2">×2</button>
+        <button type="button" class="preset-btn" data-mult="3">×3</button>
+        <button type="button" class="preset-btn" data-mult="5">×5</button>
       </div>
 
-      <div class="auto-row">
+      <div class="auto-cashout">
         <div>
-          <div class="auto-title">Автовывод</div>
-          <div class="auto-sub">Забрать выигрыш при достижении</div>
+          <strong>Автовывод</strong>
+          <span>Забрать выигрыш при достижении</span>
         </div>
         <div class="auto-controls">
-          <input class="auto-mult-input" id="auto-mult-input" type="text" value="2×" />
-          <label class="switch">
-            <input type="checkbox" id="auto-toggle" checked />
-            <span class="slider"></span>
+          <label>
+            <input type="text" id="auto-mult-input" value="2" />
+            <span>×</span>
           </label>
+          <button class="switch on" id="auto-toggle-btn" type="button" role="switch" aria-checked="true" aria-label="Автовывод">
+            <span></span>
+          </button>
         </div>
       </div>
 
-      <button class="action-btn lime" id="main-action-btn" type="button">Ставка на следующий раунд</button>
+      <div class="action-btn-wrap">
+        <button class="primary-action" id="main-action-btn" type="button">
+          <span id="action-btn-text">Сделать ставку</span>
+          <span id="action-btn-right">→</span>
+        </button>
+        <svg id="cancel-progress-svg" class="cancel-ring" style="display: none;" fill="none">
+          <rect width="100%" height="100%" rx="9" stroke="#53633b" />
+          <rect id="cancel-progress-rect" width="100%" height="100%" rx="9" pathLength="100" stroke="#d5ff59" stroke-width="2" stroke-linecap="round" stroke-dasharray="100 100" />
+        </svg>
+      </div>
     </section>
   </div>
 
-  <script src="rush.js?v=8"></script>
+  <script src="rush.js?v=11"></script>
 </body>
 </html>
